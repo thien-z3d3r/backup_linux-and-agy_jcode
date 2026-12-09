@@ -1,0 +1,184 @@
+#!/usr/bin/env bash
+#
+# Waydroid Launcher for Arch Linux (River / DWM)
+# Supports native Wayland (River) and nested X11 (DWM via Cage)
+#
+
+set -e
+
+# Help / Usage
+show_help() {
+    cat << EOF
+Usage: $(basename "$0") [OPTIONS]
+
+Options:
+  -u, --ui           Launch Waydroid full Android UI (default)
+  -m, --multi        Launch Waydroid in multi-window desktop mode
+  -c, --cage         Force launching inside Cage nested Wayland compositor
+  -s, --stop         Stop Waydroid session and container
+  -k, --kill         Force kill all Waydroid sessions and container
+  --res WxH [DPI]    Set Android screen resolution & DPI (e.g. 1920x1200 280)
+  -h, --help         Show this help message
+
+Examples:
+  waydroid-launcher             # Launch full Android tablet UI
+  waydroid-launcher --res 1920x1080 240
+  waydroid-launcher --stop
+EOF
+}
+
+# Ensure waydroid is installed and container service is running
+ensure_container() {
+    if ! command -v waydroid &>/dev/null; then
+        echo "[ERROR] Waydroid is not installed yet!"
+        echo "Please run the setup script first:"
+        echo "  sudo $HOME/setup-waydroid.sh"
+        exit 1
+    fi
+
+    if ! systemctl is-active --quiet waydroid-container.service; then
+        echo "Starting waydroid-container service..."
+        sudo systemctl start waydroid-container.service
+    fi
+}
+
+# Parse options
+MODE="ui"
+FORCE_CAGE=false
+CUSTOM_RES=""
+CUSTOM_DPI=""
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        -u|--ui)
+            MODE="ui"
+            shift
+            ;;
+        -m|--multi)
+            MODE="multi"
+            shift
+            ;;
+        -c|--cage)
+            FORCE_CAGE=true
+            shift
+            ;;
+        -s|--stop)
+            echo "Stopping Waydroid session..."
+            waydroid session stop 2>/dev/null || true
+            echo "Stopping waydroid-container service..."
+            sudo systemctl stop waydroid-container.service 2>/dev/null || true
+            echo "Done."
+            exit 0
+            ;;
+        -k|--kill)
+            echo "Killing Waydroid..."
+            waydroid session stop 2>/dev/null || true
+            sudo waydroid container stop 2>/dev/null || true
+            sudo systemctl restart waydroid-container.service 2>/dev/null || true
+            exit 0
+            ;;
+        --res)
+            CUSTOM_RES="$2"
+            CUSTOM_DPI="${3:-}"
+            shift 2
+            if [[ -n "$CUSTOM_DPI" && "$CUSTOM_DPI" =~ ^[0-9]+$ ]]; then
+                shift
+            fi
+            ;;
+        -h|--help)
+            show_help
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $1"
+            show_help
+            exit 1
+            ;;
+    esac
+done
+
+ensure_container
+
+# Apply resolution if specified
+if [[ -n "$CUSTOM_RES" ]]; then
+    WIDTH="${CUSTOM_RES%x*}"
+    HEIGHT="${CUSTOM_RES#*x}"
+    if [[ -n "$WIDTH" && -n "$HEIGHT" ]]; then
+        echo "Configuring Waydroid resolution to ${WIDTH}x${HEIGHT}..."
+        waydroid prop set persist.waydroid.width "$WIDTH"
+        waydroid prop set persist.waydroid.height "$HEIGHT"
+        if [[ -n "$CUSTOM_DPI" ]]; then
+            waydroid prop set persist.waydroid.dpi "$CUSTOM_DPI"
+        fi
+    fi
+fi
+
+# Detect Wayland vs X11 vs NVIDIA primary compositor
+USE_CAGE=false
+if [ "$FORCE_CAGE" = true ]; then
+    USE_CAGE=true
+elif [ -z "$WAYLAND_DISPLAY" ]; then
+    # Running under pure X11 (e.g. DWM)
+    USE_CAGE=true
+elif [[ "$__GLX_VENDOR_LIBRARY_NAME" == "nvidia" || "$LIBVA_DRIVER_NAME" == "nvidia" || "$AQ_DRM_DEVICES" == *card1* || "$XDG_CURRENT_DESKTOP" == "Hyprland" ]]; then
+    # When running under Hyprland with NVIDIA primary GPU, Waydroid (rendering on AMD iGPU)
+    # produces a black screen due to cross-GPU dmabuf import incompatibility.
+    # Running inside Cage bridges the buffers cleanly.
+    USE_CAGE=true
+fi
+
+if [ "$USE_CAGE" = true ]; then
+    if ! command -v cage &>/dev/null; then
+        echo "Error: 'cage' is required to run Waydroid inside X11 / DWM."
+        echo "Install it using: sudo pacman -S cage"
+        exit 1
+    fi
+
+    # If cage is already running with an active window, focus it
+    if pgrep -x cage &>/dev/null && hyprctl clients -j 2>/dev/null | grep -q '"class": "wlroots"'; then
+        echo "Waydroid is already running, focusing window..."
+        hyprctl dispatch focuswindow class:wlroots &>/dev/null || true
+        exit 0
+    fi
+
+    # If an orphaned session is lingering in the background, stop it before starting fresh
+    if waydroid status 2>/dev/null | grep -q "Session:[[:space:]]*RUNNING"; then
+        echo "Stopping stale background Waydroid session..."
+        waydroid session stop 2>/dev/null || true
+        pkill -x cage 2>/dev/null || true
+        for i in {1..10}; do
+            waydroid status 2>/dev/null | grep -q "Session:[[:space:]]*STOPPED" && break
+            sleep 0.5
+        done
+    fi
+fi
+
+cleanup_session() {
+    waydroid session stop 2>/dev/null || true
+}
+
+case "$MODE" in
+    ui)
+        if [ "$USE_CAGE" = true ]; then
+            echo "Launching Waydroid Full UI in Cage..."
+            trap cleanup_session EXIT INT TERM
+            cage -- waydroid show-full-ui
+        else
+            echo "Launching Waydroid Full UI in native Wayland (River mode)..."
+            exec waydroid show-full-ui
+        fi
+        ;;
+    multi)
+        echo "Enabling multi-window mode..."
+        waydroid prop set persist.waydroid.multi_windows true
+        if [ "$USE_CAGE" = true ]; then
+            echo "Multi-window mode requires a Wayland desktop compositor. Using cage..."
+            trap cleanup_session EXIT INT TERM
+            cage -- waydroid show-full-ui
+        else
+            echo "Starting Waydroid session in background..."
+            waydroid session start &
+            echo "Waydroid session started. You can now launch Android apps via rofi or 'waydroid app launch <package>'."
+        fi
+        ;;
+esac

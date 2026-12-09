@@ -1,0 +1,28 @@
+#!/usr/bin/env sh
+# Fast, once-per-session Jcode pre_tool advisory hook for graphify.
+# Zero overhead when no graphify-out/graph.json exists in the workspace.
+set -eu
+
+# 1. Only inspect codebase search/read tools
+case "${JCODE_HOOK_TOOL_NAME:-}" in
+  agentgrep|read) ;;
+  *) exit 0 ;;
+esac
+
+# 2. Only activate when the current workspace has a built graphify graph
+CWD="${JCODE_HOOK_CWD:-.}"
+[ -f "${CWD}/graphify-out/graph.json" ] || exit 0
+
+# 3. Advisory once per session+workspace so we never spam repeated tool calls
+SID="${JCODE_HOOK_SESSION_ID:-default}"
+STAMP_DIR="${TMPDIR:-/tmp}/jcode-graphify-hooks"
+mkdir -p "$STAMP_DIR" 2>/dev/null || exit 0
+# Simple safe key from session id + cwd length/basename
+CWD_TAG=$(printf '%s' "$CWD" | tr '/ :' '___')
+STAMP="${STAMP_DIR}/${SID}_${CWD_TAG}.nudged"
+[ -f "$STAMP" ] && exit 0
+: > "$STAMP" 2>/dev/null || true
+
+CWD_JSON=$(printf '%s' "$CWD" | sed 's/\\/\\\\/g; s/"/\\"/g')
+printf '{"hookSpecificOutput":{"additionalContext":"[graphify] Knowledge graph detected at %s/graphify-out/graph.json. For codebase/architecture questions, query it first via the warm graphify MCP server (server=\\\"graphify\\\", project_path=\\\"%s\\\") or `graphify query \\\"<question>\\\"` / `graphify path` / `graphify explain` before broad grep/file reads. After code edits, run `graphify update .` (AST-only, free)."}}\n' "$CWD_JSON" "$CWD_JSON"
+exit 0

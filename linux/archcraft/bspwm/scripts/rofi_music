@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+
+## Copyright (C) 2020-2026 Aditya Shakya <adi1090x@gmail.com>
+
+DIR="$HOME/.config/bspwm"
+STYLE="default"
+RASI="$DIR/themes/$STYLE/rofi/music.rasi"
+
+use_mpc=0
+if command -v mpc >/dev/null 2>&1; then
+	status="$(mpc status 2>/dev/null)"
+	[[ -n "$status" ]] && use_mpc=1
+fi
+
+if [[ "$use_mpc" -eq 1 ]]; then
+	prompt="$(mpc -f "%artist%" current)"
+	mesg="$(mpc -f "%title%" current) :: $(mpc status | grep "#" | awk '{print $3}')"
+	is_playing=0
+	[[ ${status} == *"[playing]"* ]] && is_playing=1
+elif command -v playerctl >/dev/null 2>&1 && playerctl status >/dev/null 2>&1; then
+	pstatus="$(playerctl status 2>/dev/null)"
+	artist="$(playerctl metadata artist 2>/dev/null)"
+	title="$(playerctl metadata title 2>/dev/null)"
+	prompt="${artist:-Media}"
+	mesg="${pstatus} :: ${title:-Unknown}"
+	is_playing=0
+	[[ "$pstatus" == "Playing" ]] && is_playing=1
+else
+	prompt='Offline'
+	mesg='No active media player'
+	is_playing=0
+fi
+
+layout=$(grep 'USE_ICON' "${RASI}" | cut -d'=' -f2)
+if [[ "$layout" == 'NO' ]]; then
+	if [[ "$is_playing" -eq 1 ]]; then
+		option_1=$'\ue9ae'" Pause"
+	else
+		option_1=$'\ue9ba'" Play"
+	fi
+	option_2=$'\ue9e0'" Stop"
+	option_3=$'\ue9d8'" Previous"
+	option_4=$'\ue9d9'" Next"
+	option_5=$'\ue9c5'" Repeat"
+	option_6=$'\ue9d6'" Random"
+else
+	if [[ "$is_playing" -eq 1 ]]; then
+		option_1=$'\ue9ae'
+	else
+		option_1=$'\ue9ba'
+	fi
+	option_2=$'\ue9e0'
+	option_3=$'\ue9d8'
+	option_4=$'\ue9d9'
+	option_5=$'\ue9c5'
+	option_6=$'\ue9d6'
+fi
+
+active=''
+urgent=''
+if [[ "$use_mpc" -eq 1 ]]; then
+	if [[ ${status} == *"repeat: on"* ]]; then
+		active="-a 4"
+	elif [[ ${status} == *"repeat: off"* ]]; then
+		urgent="-u 4"
+	else
+		option_5=$'\uea12'" Parsing Error"
+	fi
+	if [[ ${status} == *"random: on"* ]]; then
+		[ -n "$active" ] && active+=",5" || active="-a 5"
+	elif [[ ${status} == *"random: off"* ]]; then
+		[ -n "$urgent" ] && urgent+=",5" || urgent="-u 5"
+	else
+		option_6=$'\uea12'" Parsing Error"
+	fi
+fi
+
+rofi_cmd() {
+	rofi -dmenu \
+		-p "$prompt" \
+		-mesg "$mesg" \
+		${active} ${urgent} \
+		-markup-rows \
+		-theme "${RASI}"
+}
+
+run_rofi() {
+	echo -e "$option_1\n$option_2\n$option_3\n$option_4\n$option_5\n$option_6" | rofi_cmd
+}
+
+run_cmd() {
+	if [[ "$use_mpc" -eq 1 ]]; then
+		case "$1" in
+			--opt1) mpc -q toggle ;;
+			--opt2) mpc -q stop ;;
+			--opt3) mpc -q prev ;;
+			--opt4) mpc -q next ;;
+			--opt5) mpc -q repeat ;;
+			--opt6) mpc -q random ;;
+		esac
+	elif command -v playerctl >/dev/null 2>&1; then
+		case "$1" in
+			--opt1) playerctl play-pause ;;
+			--opt2) playerctl stop ;;
+			--opt3) playerctl previous ;;
+			--opt4) playerctl next ;;
+			--opt5)
+				if [[ "$(playerctl loop 2>/dev/null)" == "None" ]]; then
+					playerctl loop Playlist
+				else
+					playerctl loop None
+				fi
+				;;
+			--opt6) playerctl shuffle Toggle ;;
+		esac
+	fi
+}
+
+chosen="$(run_rofi)"
+case ${chosen} in
+    $option_1) run_cmd --opt1 ;;
+    $option_2) run_cmd --opt2 ;;
+    $option_3) run_cmd --opt3 ;;
+    $option_4) run_cmd --opt4 ;;
+    $option_5) run_cmd --opt5 ;;
+    $option_6) run_cmd --opt6 ;;
+esac

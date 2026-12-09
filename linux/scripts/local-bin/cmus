@@ -1,0 +1,105 @@
+#!/bin/bash
+# cmus launcher with ASCII album art panel on the right
+# Left pane: cmus (sorted song list)
+# Right pane: ASCII album artwork extracted from song metadata
+
+REAL_CMUS="/usr/bin/cmus"
+SCRIPT_DIR="$HOME/.config/cmus/scripts"
+ART_DISPLAY="$SCRIPT_DIR/cmus-art-display.py"
+TMUX_CONFIG="$SCRIPT_DIR/cmus-tmux.conf"
+SESSION_NAME="cmus"
+SOCKET_FILE="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/cmus-socket"
+PANE_WIDTH="${CMUS_ART_PANE_WIDTH:-38%}"
+
+# Redirect cmus's data directory (.cmus) to the current working directory
+# so library/cache/history/socket live here instead of ~/.config/cmus/.
+# Config (rc, themes, autosave) stays in ~/.config/cmus/; only runtime data moves.
+# Exported so the tmux-spawned cmus process inherits it (CMUS_HOME overrides
+# cmus's config dir, which holds rc/autosave/lib.pl and the runtime cache).
+export CMUS_HOME="$HOME/Downloads/Telegram Desktop"
+
+# Pass through plain cmus if requested or help/version flags
+for arg in "$@"; do
+    case "$arg" in
+        --no-art|--plain)
+            shift
+            exec "$REAL_CMUS" "$@"
+            ;;
+        -h|--help|-v|--version)
+            exec "$REAL_CMUS" "$@"
+            ;;
+    esac
+done
+
+# Ensure art display script exists and is executable
+if [ ! -x "$ART_DISPLAY" ]; then
+    chmod +x "$ART_DISPLAY" 2>/dev/null || true
+fi
+
+# Switch to View 2 (sorted list of songs) once cmus starts
+switch_to_song_list() {
+    for i in {1..10}; do
+        sleep 0.1
+        if cmus-remote -C "view sorted" 2>/dev/null; then
+            break
+        fi
+    done
+}
+
+if [ -n "$TMUX" ]; then
+    # Already inside an existing tmux session: split current window
+    art_pane=$(tmux split-window -h -l "$PANE_WIDTH" -P -F "#{pane_id}" "$ART_DISPLAY")
+    tmux select-pane -L
+    
+    switch_to_song_list &
+    "$REAL_CMUS" "$@"
+    
+    tmux kill-pane -t "$art_pane" 2>/dev/null || true
+    exit 0
+else
+    # If a cmus session already exists in tmux, just attach to it
+    if tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
+        exec tmux attach-session -t "$SESSION_NAME"
+    fi
+
+    # Clean up any orphaned background cmus binary (excluding this script)
+    for pid in $(pgrep -f '^/usr/bin/cmus' 2>/dev/null); do
+        if [ "$pid" != "$$" ]; then
+            kill -9 "$pid" 2>/dev/null || true
+        fi
+    done
+    rm -f "$SOCKET_FILE" "$HOME/.config/cmus/socket" 2>/dev/null || true
+
+    cat << 'EOF' > "$TMUX_CONFIG"
+set -g status off
+set -g mouse on
+set -g default-terminal "xterm-256color"
+set -as terminal-features ",*:RGB"
+set -g pane-border-style fg="#45475a"
+set -g pane-active-border-style fg="#b4befe"
+set -g pane-border-lines single
+EOF
+
+    # Prepare command without empty string arguments
+    if [ $# -gt 0 ]; then
+        CMUS_CMD="$REAL_CMUS $(printf '%q ' "$@")"
+    else
+        CMUS_CMD="$REAL_CMUS"
+    fi
+
+    # Create session with cmus in left pane
+    tmux -f "$TMUX_CONFIG" new-session -d -s "$SESSION_NAME" -c "$HOME/Downloads/Telegram Desktop" \
+        "bash -c '$CMUS_CMD; tmux kill-session -t $SESSION_NAME 2>/dev/null'"
+
+    # Split right pane for ASCII album art
+    tmux split-window -t "$SESSION_NAME" -h -l "$PANE_WIDTH" "$ART_DISPLAY"
+    
+    # Focus cmus on the left
+    tmux select-pane -t "$SESSION_NAME" -L
+
+    # Switch to View 2 (sorted songs list)
+    switch_to_song_list &
+
+    # Attach to the session
+    exec tmux -f "$TMUX_CONFIG" attach-session -t "$SESSION_NAME"
+fi

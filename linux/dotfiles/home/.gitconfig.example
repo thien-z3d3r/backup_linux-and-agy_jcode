@@ -1,0 +1,16 @@
+[user]
+    name = YOUR_NAME
+    email = YOUR_EMAIL
+
+[commit]
+    template = ~/.gitmessage
+
+[alias]
+    s = status -s
+    l = log --oneline -n 20 --graph --abbrev-commit
+
+[init]
+    defaultBranch = main
+
+[pull]
+    ff = only

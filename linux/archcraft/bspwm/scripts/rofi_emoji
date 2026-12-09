@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+DIR="$HOME/.config/bspwm"
+STYLE="default"
+[[ -f "$DIR/themes/.current" ]] && STYLE="$(cat "$DIR/themes/.current")"
+RASI="$DIR/themes/$STYLE/rofi/launcher.rasi"
+EMOJI_SRC="$HOME/scripts/wofi/emoji.wofi.sh"
+
+[[ -f "$EMOJI_SRC" ]] || exit 1
+
+chosen="$(sed '1,/^### DATA ###$/d' "$EMOJI_SRC" | rofi -dmenu -i -p "Emoji" -theme "$RASI")"
+[[ -n "$chosen" ]] || exit 0
+
+emoji="${chosen%% *}"
+if command -v xclip >/dev/null 2>&1; then
+	printf '%s' "$emoji" | xclip -selection clipboard
+elif command -v xsel >/dev/null 2>&1; then
+	printf '%s' "$emoji" | xsel -b
+fi
+dunstify -u low "Emoji Copied" "$emoji"

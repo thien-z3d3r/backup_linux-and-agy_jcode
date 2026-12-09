@@ -1,0 +1,172 @@
+{
+  "clis": {
+    "gdocs": {
+      "version": 1,
+      "rules": [
+        {
+          "match": [
+            "readonly"
+          ],
+          "action": "read",
+          "idArg": 1
+        },
+        {
+          "match": [
+            "auth",
+            "status"
+          ],
+          "action": "read"
+        },
+        {
+          "match": [
+            "mutate",
+            "share"
+          ],
+          "action": "share",
+          "idArg": 0
+        },
+        {
+          "match": [
+            "mutate",
+            "create"
+          ],
+          "action": "create"
+        },
+        {
+          "match": [
+            "mutate",
+            "delete-doc"
+          ],
+          "action": "delete",
+          "idArg": 0
+        },
+        {
+          "match": [
+            "mutate",
+            "create-from-template"
+          ],
+          "action": "create"
+        },
+        {
+          "match": [
+            "mutate",
+            "import-md"
+          ],
+          "action": "write",
+          "idFlag": "--update"
+        },
+        {
+          "match": [
+            "mutate",
+            "copy"
+          ],
+          "action": "create"
+        },
+        {
+          "match": [
+            "mutate"
+          ],
+          "action": "write",
+          "idArg": 1
+        }
+      ],
+      "defaultGrants": [
+        "gdocs.read({\"id\":\"*\"})"
+      ],
+      "implies": {
+        "delete": [
+          "read"
+        ],
+        "share": [
+          "read"
+        ],
+        "write": [
+          "read"
+        ]
+      },
+      "describe": {
+        "read": "read Google Doc {id}",
+        "write": "modify Google Doc {id}",
+        "create": "create a new Google Doc (in {id})",
+        "share": "change who can access Google Doc {id}",
+        "delete": "delete Google Doc {id}"
+      },
+      "labels": {
+        "read": "Read Google Docs",
+        "share": "Change who can access Google Docs",
+        "delete": "Delete Google Docs",
+        "create": "Create Google Docs",
+        "write": "Modify Google Docs"
+      },
+      "anyResource": "Any Google Doc",
+      "lookup": {
+        "args": [
+          "readonly",
+          "info",
+          "{id}",
+          "--json"
+        ],
+        "name": "title"
+      },
+      "knownCommands": {
+        "mutate": [
+          "add-column",
+          "add-comment",
+          "add-row",
+          "alt-text",
+          "append",
+          "auto-fit-tables",
+          "batch",
+          "batch-update",
+          "bullets",
+          "clear",
+          "copy",
+          "create",
+          "create-from-template",
+          "create-tab",
+          "delete",
+          "delete-column",
+          "delete-comment",
+          "delete-doc",
+          "delete-reply",
+          "delete-row",
+          "delete-tab",
+          "duplicate-tab",
+          "format-named-styles",
+          "format-paragraph",
+          "format-text",
+          "heading",
+          "image-alt-text",
+          "import-md",
+          "insert",
+          "insert-chip",
+          "insert-image",
+          "insert-image-from-file",
+          "insert-page-break",
+          "insert-table",
+          "merge-cells",
+          "move-tab",
+          "pageless",
+          "patch",
+          "rename",
+          "rename-tab",
+          "replace",
+          "replace-image",
+          "replace-image-from-file",
+          "replace-image-safe",
+          "reply-comment",
+          "resolve-comment",
+          "sed",
+          "set-alt-text",
+          "share",
+          "style-table",
+          "style-table-columns",
+          "sync",
+          "unmerge-cells",
+          "update-table",
+          "write"
+        ]
+      }
+    }
+  }
+}

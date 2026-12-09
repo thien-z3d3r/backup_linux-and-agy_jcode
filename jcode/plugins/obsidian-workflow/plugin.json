@@ -1,0 +1,15 @@
+{
+  "name": "obsidian-workflow",
+  "version": "1.0.0",
+  "description": "Work directly with Obsidian Agentic Workflows from Jcode: list/read workflows & canvases, pull copy-paste playbooks, create/update Run Notes & RPI specs synced with Agent Runs Dashboard.base, compute live KPIs, log Compound lessons, and validate vault integrity.",
+  "author": {
+    "name": "skadi"
+  },
+  "mcp": {
+    "server": "obsidian-workflow",
+    "command": "python3",
+    "args": ["/home/skadi/jcode_cfg/plugins/obsidian-workflow/server.py"]
+  },
+  "cli": "obsidian-wf",
+  "skill": "obsidian-workflow"
+}

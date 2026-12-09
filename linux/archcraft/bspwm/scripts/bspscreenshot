@@ -1,0 +1,119 @@
+#!/usr/bin/env bash
+
+## Copyright (C) 2020-2026 Aditya Shakya <adi1090x@gmail.com>
+##
+## Script to take screenshots on Archcraft.
+
+if [[ -d /usr/share/archcraft/icons/dunst ]]; then
+	iDIR='/usr/share/archcraft/icons/dunst'
+else
+	iDIR="$HOME/.local/share/icons/archcraft/dunst"
+fi
+
+time=$(date +%Y-%m-%d-%H-%M-%S)
+geometry=$(xrandr | grep 'current' | head -n1 | cut -d',' -f2 | tr -d '[:blank:],current')
+dir="$(xdg-user-dir PICTURES)/Screenshots"
+file="Screenshot_${time}_${geometry}.png"
+border='0.506,0.631,0.757'
+
+if [[ ! -d "$dir" ]]; then
+	mkdir -p "$dir"
+fi
+
+notify_view () {
+	notify_cmd_shot="dunstify -u low -h string:x-dunst-stack-tag:obscreenshot -i $iDIR/picture.png"
+	if command -v xclip >/dev/null 2>&1; then
+		${notify_cmd_shot} "Copied to clipboard."
+	fi
+	paplay /usr/share/sounds/freedesktop/stereo/screen-capture.oga &>/dev/null &
+	if command -v viewnior >/dev/null 2>&1; then
+		viewnior "${dir}/$file"
+	elif command -v feh >/dev/null 2>&1; then
+		feh "${dir}/$file"
+	fi
+	if [[ -e "$dir/$file" ]]; then
+		${notify_cmd_shot} "Screenshot Saved."
+	else
+		${notify_cmd_shot} "Screenshot Deleted."
+	fi
+}
+
+copy_shot () {
+	if command -v xclip >/dev/null 2>&1; then
+		tee "$file" | xclip -selection clipboard -t image/png
+	else
+		cat > "$file"
+	fi
+}
+
+countdown () {
+	for sec in $(seq "$1" -1 1); do
+		dunstify -t 1000 -h string:x-dunst-stack-tag:screenshottimer -i "$iDIR/timer.png" "Taking shot in : $sec"
+		sleep 1
+	done
+}
+
+shotnow () {
+	cd "${dir}" && maim -u -f png | copy_shot
+	notify_view
+}
+
+shot5 () {
+	countdown '5'
+	sleep 1 && cd "${dir}" && maim -u -f png | copy_shot
+	notify_view
+}
+
+shot10 () {
+	countdown '10'
+	sleep 1 && cd "${dir}" && maim -u -f png | copy_shot
+	notify_view
+}
+
+shotwin () {
+	cd "${dir}" && maim -u -f png -i "$(xdotool getactivewindow)" | copy_shot
+	notify_view
+}
+
+copy_to_clipboard () {
+	if command -v xclip >/dev/null 2>&1; then
+		xclip -selection clipboard -t image/png
+	else
+		bspclipimg
+	fi
+}
+
+shotarea () {
+	cd "${dir}" && maim -u -f png -s -b 2 -c "${border},0.25" -l | copy_shot
+	notify_view
+}
+
+shotarea_copy () {
+	local tmp
+	tmp=$(mktemp --suffix=.png)
+	if maim -u -f png -s -b 2 -c "${border},0.25" -l "$tmp" && [[ -s "$tmp" ]]; then
+		if copy_to_clipboard < "$tmp"; then
+			paplay /usr/share/sounds/freedesktop/stereo/screen-capture.oga &>/dev/null &
+			dunstify -u low -h string:x-dunst-stack-tag:obscreenshot -i "$iDIR/picture.png" "Copied to clipboard."
+		fi
+	fi
+	rm -f "$tmp"
+}
+
+if [[ "$1" == "--now" ]]; then
+	shotnow
+elif [[ "$1" == "--in5" ]]; then
+	shot5
+elif [[ "$1" == "--in10" ]]; then
+	shot10
+elif [[ "$1" == "--win" ]]; then
+	shotwin
+elif [[ "$1" == "--area" ]]; then
+	shotarea
+elif [[ "$1" == "--area-copy" ]]; then
+	shotarea_copy
+else
+	echo -e "Available Options : --now --in5 --in10 --win --area --area-copy"
+fi
+
+exit 0

@@ -1,0 +1,12 @@
+[Unit]
+Description=Steam DPI Bypass HTTP Proxy
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/steam-dpi-proxy
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=default.target

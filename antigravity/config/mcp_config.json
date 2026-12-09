@@ -1,0 +1,46 @@
+{
+  "mcpServers": {
+    "polyhaven-3d-assets": {
+      "command": "python3",
+      "args": [
+        "__HOME__/dev-office-platform/backend/mcp_3d_free_server.py"
+      ],
+      "env": {}
+    },
+    "blender-mcp": {
+      "command": "__HOME__/.local/bin/blender-mcp",
+      "args": [],
+      "env": {
+        "BLENDER_PATH": "__HOME__/.local/bin/blender",
+        "BLENDER_MCP_HOST": "localhost",
+        "BLENDER_MCP_PORT": "9876"
+      }
+    },
+    "figma": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "figma-developer-mcp",
+        "--stdio"
+      ],
+      "env": {
+        "FIGMA_API_KEY": "YOUR_FIGMA_API_KEY"
+      }
+    },
+    "noxi": {
+      "url": "https://mcp.noxi.ai/mcp",
+      "serverUrl": "https://mcp.noxi.ai/mcp"
+    },
+    "powerpoint": {
+      "command": "uvx",
+      "args": [
+        "--with",
+        "mcp<2",
+        "--from",
+        "office-powerpoint-mcp-server",
+        "ppt_mcp_server"
+      ],
+      "env": {}
+    }
+  }
+}

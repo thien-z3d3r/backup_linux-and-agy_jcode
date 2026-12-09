@@ -1,0 +1,253 @@
+#!/usr/bin/env bash
+
+## Safe monitor layout & hotplug handler for bspwm (DP-0 + HDMI-0)
+
+set -u
+
+DIR="$HOME/.config/bspwm"
+LOCK_FILE="${XDG_RUNTIME_DIR:-/tmp}/bspmonitors-${UID}.lock"
+DESKTOPS=($'\uf120' $'\uf269' $'\uf07c' $'\uf121' $'\uf02d' $'\uf086' $'\uf16a' $'\uf013')
+
+mode="hotplug"
+case "${1:-}" in
+	--init) mode="init" ;;
+	--needs-sync) mode="needs-sync" ;;
+	--hotplug|"") mode="hotplug" ;;
+	*)
+		echo "Usage: $0 [--init|--hotplug|--needs-sync]" >&2
+		exit 2
+		;;
+esac
+
+is_lid_closed() {
+	local state
+	state="$(busctl get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower LidIsClosed 2>/dev/null || true)"
+	if [[ "$state" == "b true" ]]; then
+		return 0
+	elif [[ "$state" == "b false" ]]; then
+		return 1
+	fi
+	grep -q "closed" /proc/acpi/button/lid/*/state 2>/dev/null
+}
+
+read_xrandr_state() {
+	XR_OUT="$(xrandr -q 2>/dev/null || true)"
+	dp_line="$(printf '%s\n' "$XR_OUT" | grep -E '^DP-0 (connected|disconnected)' | head -n1 || true)"
+	hdmi_line="$(printf '%s\n' "$XR_OUT" | grep -E '^HDMI-0 (connected|disconnected)' | head -n1 || true)"
+
+	dp_conn=0
+	dp_active=0
+	hdmi_conn=0
+	dp_primary=0
+	hdmi_primary=0
+	dp_geom=""
+	hdmi_geom=""
+	hdmi_has_120=0
+
+	[[ "$dp_line" == "DP-0 connected"* ]] && dp_conn=1
+	[[ "$hdmi_line" == "HDMI-0 connected"* ]] && hdmi_conn=1
+	dp_active="$dp_conn"
+	if [[ "$dp_conn" -eq 1 && "$hdmi_conn" -eq 1 ]] && is_lid_closed; then
+		dp_active=0
+	fi
+	[[ "$dp_line" == *" primary "* ]] && dp_primary=1
+	[[ "$hdmi_line" == *" primary "* ]] && hdmi_primary=1
+
+	if [[ "$dp_line" =~ ([0-9]+x[0-9]+\+[0-9]+\+[0-9]+) ]]; then
+		dp_geom="${BASH_REMATCH[1]}"
+	fi
+	if [[ "$hdmi_line" =~ ([0-9]+x[0-9]+\+[0-9]+\+[0-9]+) ]]; then
+		hdmi_geom="${BASH_REMATCH[1]}"
+	fi
+
+	if [[ "$hdmi_conn" -eq 1 ]]; then
+		if printf '%s\n' "$XR_OUT" | awk '
+			/^HDMI-0 connected/ { in_hdmi=1; next }
+			/^[^[:space:]]/ { in_hdmi=0 }
+			in_hdmi && /1920x1080/ && /120\.00/ { found=1 }
+			END { exit(found ? 0 : 1) }
+		'; then
+			hdmi_has_120=1
+		fi
+	fi
+}
+
+bspc_has_monitor() {
+	bspc query -M --names 2>/dev/null | grep -qx "$1"
+}
+
+ensure_desktops() {
+	local mon="$1"
+	bspc_has_monitor "$mon" || return 0
+	local -a desks
+	mapfile -t desks < <(bspc query -D -m "$mon" 2>/dev/null)
+	if (( ${#desks[@]} != ${#DESKTOPS[@]} )); then
+		bspc monitor "$mon" -d "${DESKTOPS[@]}" 2>/dev/null || true
+	fi
+}
+
+rescue_windows() {
+	local src="$1"
+	local dst="$2"
+	bspc_has_monitor "$src" || return 0
+	bspc_has_monitor "$dst" || return 0
+
+	ensure_desktops "$dst"
+
+	local -a src_desks dst_desks
+	mapfile -t src_desks < <(bspc query -D -m "$src" 2>/dev/null)
+	mapfile -t dst_desks < <(bspc query -D -m "$dst" 2>/dev/null)
+	(( ${#dst_desks[@]} > 0 )) || return 0
+
+	local idx hd target_idx td wid
+	for idx in "${!src_desks[@]}"; do
+		hd="${src_desks[$idx]}"
+		target_idx=$(( idx < ${#dst_desks[@]} ? idx : ${#dst_desks[@]} - 1 ))
+		td="${dst_desks[$target_idx]}"
+		for wid in $(bspc query -N -d "$hd" -n .window 2>/dev/null); do
+			bspc node "$wid" -d "$td" 2>/dev/null || true
+		done
+	done
+
+	if [[ "$(bspc query -M -m focused --names 2>/dev/null || true)" == "$src" ]]; then
+		bspc monitor -f "$dst" 2>/dev/null || true
+	fi
+}
+
+prune_extra_desktops() {
+	local mon="$1"
+	bspc_has_monitor "$mon" || return 0
+	local -a desks
+	mapfile -t desks < <(bspc query -D -m "$mon" 2>/dev/null)
+	local count=${#desks[@]}
+	local max=${#DESKTOPS[@]}
+	(( count > max )) || return 0
+
+	local idx target_idx wid
+	for (( idx = max; idx < count; idx++ )); do
+		target_idx=$(( idx % max ))
+		for wid in $(bspc query -N -d "${desks[$idx]}" -n .window 2>/dev/null); do
+			bspc node "$wid" -d "${desks[$target_idx]}" 2>/dev/null || true
+		done
+		bspc desktop "${desks[$idx]}" -r 2>/dev/null || true
+	done
+}
+
+wait_monitor_state() {
+	local mon="$1"
+	local want="$2" # present | absent
+	local i
+	for (( i = 0; i < 20; i++ )); do
+		if [[ "$want" == "present" ]]; then
+			bspc_has_monitor "$mon" && return 0
+		else
+			bspc_has_monitor "$mon" || return 0
+		fi
+		sleep 0.05
+	done
+	return 0
+}
+
+needs_sync() {
+	read_xrandr_state
+	if [[ "$dp_active" -eq 1 && "$hdmi_conn" -eq 1 ]]; then
+		[[ "$dp_geom" != "2048x1280+0+0" ]] && return 0
+		[[ -z "$hdmi_geom" || "$hdmi_geom" != *+2048+0 ]] && return 0
+		[[ "$hdmi_primary" -ne 1 ]] && return 0
+		bspc_has_monitor "DP-0" || return 0
+		bspc_has_monitor "HDMI-0" || return 0
+		return 1
+	elif [[ "$dp_active" -eq 1 && "$hdmi_conn" -eq 0 ]]; then
+		[[ "$dp_geom" != "2048x1280+0+0" ]] && return 0
+		[[ "$dp_primary" -ne 1 ]] && return 0
+		[[ -n "$hdmi_geom" ]] && return 0
+		bspc_has_monitor "HDMI-0" && return 0
+		bspc_has_monitor "DP-0" || return 0
+		return 1
+	elif [[ "$dp_active" -eq 0 && "$hdmi_conn" -eq 1 ]]; then
+		[[ -n "$dp_geom" ]] && return 0
+		[[ -z "$hdmi_geom" || "$hdmi_geom" != *+0+0 ]] && return 0
+		[[ "$hdmi_primary" -ne 1 ]] && return 0
+		bspc_has_monitor "DP-0" && return 0
+		bspc_has_monitor "HDMI-0" || return 0
+		return 1
+	fi
+	return 1
+}
+
+if [[ "$mode" == "needs-sync" ]]; then
+	needs_sync
+	exit $?
+fi
+
+exec 9>"$LOCK_FILE"
+flock -w 5 9 || exit 0
+
+read_xrandr_state
+
+if [[ "$dp_active" -eq 1 && "$hdmi_conn" -eq 1 ]]; then
+	hdmi_mode_args=(--auto)
+	if [[ "$hdmi_has_120" -eq 1 ]]; then
+		hdmi_mode_args=(--mode 1920x1080 --rate 120.00)
+	fi
+
+	if [[ "$dp_geom" != "2048x1280+0+0" || -z "$hdmi_geom" || "$hdmi_geom" != *+2048+0 || "$hdmi_primary" -ne 1 ]]; then
+		if ! xrandr \
+			--output DP-0 --mode 2560x1600 --rate 165.00 --scale 0.8x0.8 --pos 0x0 \
+			--output HDMI-0 --primary "${hdmi_mode_args[@]}" --scale 1x1 --pos 2048x0 2>/dev/null; then
+			xrandr \
+				--output DP-0 --auto --pos 0x0 \
+				--output HDMI-0 --primary --auto --pos 2048x0 2>/dev/null || true
+		fi
+	fi
+
+	wait_monitor_state "DP-0" "present"
+	wait_monitor_state "HDMI-0" "present"
+	prune_extra_desktops "DP-0"
+	prune_extra_desktops "HDMI-0"
+	ensure_desktops "DP-0"
+	ensure_desktops "HDMI-0"
+
+elif [[ "$dp_active" -eq 1 && "$hdmi_conn" -eq 0 ]]; then
+	rescue_windows "HDMI-0" "DP-0"
+
+	if [[ "$dp_geom" != "2048x1280+0+0" || "$dp_primary" -ne 1 || -n "$hdmi_geom" ]]; then
+		if ! xrandr \
+			--output DP-0 --primary --mode 2560x1600 --rate 165.00 --scale 0.8x0.8 --pos 0x0 \
+			--output HDMI-0 --off 2>/dev/null; then
+			xrandr --output DP-0 --primary --auto --output HDMI-0 --off 2>/dev/null || true
+		fi
+	fi
+
+	wait_monitor_state "HDMI-0" "absent"
+	wait_monitor_state "DP-0" "present"
+	prune_extra_desktops "DP-0"
+	ensure_desktops "DP-0"
+
+elif [[ "$dp_active" -eq 0 && "$hdmi_conn" -eq 1 ]]; then
+	rescue_windows "DP-0" "HDMI-0"
+
+	hdmi_mode_args=(--auto)
+	if [[ "$hdmi_has_120" -eq 1 ]]; then
+		hdmi_mode_args=(--mode 1920x1080 --rate 120.00)
+	fi
+
+	if [[ -n "$dp_geom" || -z "$hdmi_geom" || "$hdmi_geom" != *+0+0 || "$hdmi_primary" -ne 1 ]]; then
+		if ! xrandr \
+			--output HDMI-0 --primary "${hdmi_mode_args[@]}" --scale 1x1 --pos 0x0 \
+			--output DP-0 --off 2>/dev/null; then
+			xrandr --output HDMI-0 --primary --auto --output DP-0 --off 2>/dev/null || true
+		fi
+	fi
+
+	wait_monitor_state "DP-0" "absent"
+	wait_monitor_state "HDMI-0" "present"
+	prune_extra_desktops "HDMI-0"
+	ensure_desktops "HDMI-0"
+fi
+
+if [[ "$mode" == "hotplug" ]]; then
+	"$DIR/themes/wallpaper.sh" </dev/null >/dev/null 2>&1 || true
+	"$DIR/scripts/bspbar" </dev/null >/dev/null 2>&1 || true
+	"$DIR/scripts/bspcomp" </dev/null >/dev/null 2>&1 || true
+fi

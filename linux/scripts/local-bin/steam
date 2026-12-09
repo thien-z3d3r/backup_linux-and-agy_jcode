@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Steam Launcher with Proxy, Performance Profile & NVIDIA RTX 5060 PRIME Offload
+# ==============================================================================
+
+# Proxy settings for ISP DPI bypass
+export http_proxy="http://127.0.0.1:10888"
+export https_proxy="http://127.0.0.1:10888"
+export HTTP_PROXY="http://127.0.0.1:10888"
+export HTTPS_PROXY="http://127.0.0.1:10888"
+export all_proxy="http://127.0.0.1:10888"
+export ALL_PROXY="http://127.0.0.1:10888"
+
+# Force NVIDIA RTX 5060 (8GB VRAM) for all games & Proton child processes
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __VK_LAYER_NV_optimus=NVIDIA_only
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export MESA_VK_DEVICE_SELECT=10de:2d19
+export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json
+export VKD3D_VULKAN_DEVICE=0
+export DXVK_CONFIG_FILE="$HOME/.config/dxvk/dxvk.conf"
+export PROTON_ENABLE_NVAPI=1
+export DXVK_ENABLE_NVAPI=1
+export PROTON_HIDE_NVIDIA_GPU=0
+
+# Automatically activate performance profile for gaming (CPU boost & Lenovo TDP)
+if command -v powerprofilesctl >/dev/null 2>&1; then
+    PREV_PROFILE=$(powerprofilesctl get 2>/dev/null || echo "balanced")
+    powerprofilesctl set performance 2>/dev/null
+    trap "powerprofilesctl set '$PREV_PROFILE' 2>/dev/null" EXIT
+fi
+
+/usr/bin/steam "$@"

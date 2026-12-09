@@ -1,0 +1,15 @@
+antigravity
+aura-bin
+aura-bin-debug
+brave-bin
+deadband-git
+game-devices-udev
+mars-mips
+postman-bin
+protonup-qt
+spotify
+tuxguitar
+winboat
+xone-dkms-git
+yay
+yay-debug

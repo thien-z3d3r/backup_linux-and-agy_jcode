@@ -1,0 +1,71 @@
+#!/usr/bin/env python3
+import colorsys
+import sys
+
+
+def parse_hex(s: str):
+    s = s.strip().lstrip("#")
+    if len(s) == 3:
+        s = "".join(c * 2 for c in s)
+    return tuple(int(s[i : i + 2], 16) / 255.0 for i in (0, 2, 4))
+
+
+def fmt_hex(rgb):
+    return "#{:02x}{:02x}{:02x}".format(
+        *(max(0, min(255, round(c * 255))) for c in rgb)
+    )
+
+
+def main():
+    args = sys.argv[1:]
+    if not args:
+        sys.exit(1)
+    cmd = args[0]
+    if cmd == "color":
+        print(fmt_hex(parse_hex(args[1])))
+    elif cmd == "lighten":
+        amt = float(args[1])
+        rgb = parse_hex(sys.stdin.read())
+        h, l, s = colorsys.rgb_to_hls(*rgb)
+        l = min(1.0, l + amt)
+        print(fmt_hex(colorsys.hls_to_rgb(h, l, s)))
+    elif cmd == "darken":
+        amt = float(args[1])
+        rgb = parse_hex(sys.stdin.read())
+        h, l, s = colorsys.rgb_to_hls(*rgb)
+        l = max(0.0, l - amt)
+        print(fmt_hex(colorsys.hls_to_rgb(h, l, s)))
+    elif cmd == "gradient":
+        n = 7
+        rest = []
+        i = 1
+        while i < len(args):
+            if args[i] == "-n" and i + 1 < len(args):
+                n = int(args[i + 1])
+                i += 2
+            else:
+                rest.append(args[i])
+                i += 1
+        c1 = parse_hex(rest[0])
+        c2 = parse_hex(rest[1])
+        for k in range(n):
+            t = k / max(1, n - 1)
+            rgb = tuple(c1[j] + (c2[j] - c1[j]) * t for j in range(3))
+            print(fmt_hex(rgb))
+    elif cmd == "format":
+        fmt = args[1] if len(args) > 1 else "hex"
+        lines = [line.strip() for line in sys.stdin.read().splitlines() if line.strip()]
+        for line in lines:
+            rgb = parse_hex(line)
+            if fmt == "hex":
+                print(fmt_hex(rgb))
+            elif fmt == "rgb-float":
+                print(f"rgb({rgb[0]:.3f}, {rgb[1]:.3f}, {rgb[2]:.3f})")
+            else:
+                print(fmt_hex(rgb))
+    else:
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

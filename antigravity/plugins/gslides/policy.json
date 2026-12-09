@@ -1,0 +1,116 @@
+{
+  "clis": {
+    "gslides": {
+      "version": 1,
+      "rules": [
+        {
+          "match": [
+            "readonly"
+          ],
+          "action": "read",
+          "idArg": 1
+        },
+        {
+          "match": [
+            "auth",
+            "status"
+          ],
+          "action": "read"
+        },
+        {
+          "match": [
+            "mutate",
+            "share"
+          ],
+          "action": "share",
+          "idArg": 0
+        },
+        {
+          "match": [
+            "mutate",
+            "create"
+          ],
+          "action": "create"
+        },
+        {
+          "match": [
+            "mutate",
+            "copy"
+          ],
+          "action": "create"
+        },
+        {
+          "match": [
+            "mutate"
+          ],
+          "action": "write",
+          "idArg": 1
+        }
+      ],
+      "defaultGrants": [
+        "gslides.read({\"id\":\"*\"})"
+      ],
+      "implies": {
+        "share": [
+          "read"
+        ],
+        "write": [
+          "read"
+        ]
+      },
+      "describe": {
+        "read": "read Google Slides presentation {id}",
+        "write": "modify Google Slides presentation {id}",
+        "create": "create a new Google Slides presentation (in {id})",
+        "share": "change who can access Google Slides presentation {id}"
+      },
+      "labels": {
+        "read": "Read Google Slides presentations",
+        "share": "Change who can access Google Slides presentations",
+        "create": "Create Google Slides presentations",
+        "write": "Modify Google Slides presentations"
+      },
+      "anyResource": "Any Google Slides presentation",
+      "lookup": {
+        "args": [
+          "readonly",
+          "info",
+          "{id}",
+          "--json"
+        ],
+        "name": "title"
+      },
+      "knownCommands": {
+        "mutate": [
+          "add-comment",
+          "add-image",
+          "add-slide",
+          "add-table",
+          "add-text",
+          "add-textbox",
+          "batch",
+          "copy",
+          "create",
+          "delete-comment",
+          "delete-element",
+          "delete-slide",
+          "duplicate",
+          "insert-image-from-file",
+          "move-element",
+          "raw-batch",
+          "reorder-slide",
+          "replace-image",
+          "reply-comment",
+          "resize-element",
+          "resolve-comment",
+          "set-background",
+          "set-notes",
+          "set-table-cell",
+          "share",
+          "update-shape",
+          "update-text"
+        ]
+      }
+    }
+  }
+}

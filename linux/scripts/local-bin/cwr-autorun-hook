@@ -1,0 +1,20 @@
+#!/usr/bin/env sh
+# Fast pre-filter wrapper for jcode post_tool_feedback and Claude Code PostToolUse.
+set -eu
+
+HOOK_PY="$HOME/.gemini/config/plugins/watermark-remover/hooks/autorun_hook.py"
+[ -f "$HOOK_PY" ] || exit 0
+
+if [ "${JCODE_HOOK_EVENT:-}" = "post_tool_feedback" ]; then
+  case "${JCODE_HOOK_TOOL_NAME:-}" in
+    write|edit|multiedit|apply_patch|replace|batch) ;;
+    *) exit 0 ;;
+  esac
+  if [ "${JCODE_HOOK_TOOL_NAME:-}" != "apply_patch" ] && [ "${JCODE_HOOK_TOOL_NAME:-}" != "batch" ]; then
+    [ -n "${JCODE_HOOK_TOUCHED_PATHS:-}" ] || exit 0
+  fi
+  exec python3 "$HOOK_PY" jcode
+fi
+
+MODE="${1:-jcode}"
+exec python3 "$HOOK_PY" "$MODE"

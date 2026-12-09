@@ -1,0 +1,174 @@
+{
+  "plugins": {
+    "agent-sdk-dev": {
+      "enabled": true
+    },
+    "clangd-lsp": {
+      "enabled": true
+    },
+    "claude-code-setup": {
+      "enabled": true
+    },
+    "claude-code-templates": {
+      "enabled": true
+    },
+    "claude-md-management": {
+      "enabled": true
+    },
+    "claude-security": {
+      "enabled": true
+    },
+    "code-modernization": {
+      "enabled": true
+    },
+    "code-review": {
+      "enabled": true
+    },
+    "code-simplifier": {
+      "enabled": true
+    },
+    "commit-commands": {
+      "enabled": true
+    },
+    "csharp-lsp": {
+      "enabled": true
+    },
+    "cwc-makers": {
+      "enabled": true
+    },
+    "example-plugin": {
+      "enabled": true
+    },
+    "explanatory-output-style": {
+      "enabled": true
+    },
+    "feature-dev": {
+      "enabled": true
+    },
+    "figma": {
+      "enabled": true
+    },
+    "frontend-design": {
+      "enabled": true
+    },
+    "gdocs": {
+      "installedFrom": {
+        "id": "antigravity-plugins-official/plugin/gdocs",
+        "marketplace": "antigravity-plugins-official",
+        "version": "0.0.10"
+      }
+    },
+    "gopls-lsp": {
+      "enabled": true
+    },
+    "gslides": {
+      "installedFrom": {
+        "id": "antigravity-plugins-official/plugin/gslides",
+        "marketplace": "antigravity-plugins-official",
+        "version": "0.0.9"
+      }
+    },
+    "hookify": {
+      "enabled": true
+    },
+    "jdtls-lsp": {
+      "enabled": true
+    },
+    "kotlin-lsp": {
+      "enabled": true
+    },
+    "learning-output-style": {
+      "enabled": true
+    },
+    "lua-lsp": {
+      "enabled": true
+    },
+    "math-olympiad": {
+      "enabled": true
+    },
+    "mcp-server-dev": {
+      "enabled": true
+    },
+    "mcp-tunnels": {
+      "enabled": true
+    },
+    "php-lsp": {
+      "enabled": true
+    },
+    "playground": {
+      "enabled": true
+    },
+    "plugin-dev": {
+      "enabled": true
+    },
+    "ponytail": {
+      "enabled": true
+    },
+    "ponytail-rules": {
+      "enabled": true
+    },
+    "pr-review-toolkit": {
+      "enabled": true
+    },
+    "project-artifact": {
+      "enabled": true
+    },
+    "pyright-lsp": {
+      "enabled": true
+    },
+    "ralph-loop": {
+      "enabled": true
+    },
+    "receipts": {
+      "enabled": true
+    },
+    "ruby-lsp": {
+      "enabled": true
+    },
+    "rust-analyzer-lsp": {
+      "enabled": true
+    },
+    "security-guidance": {
+      "enabled": true
+    },
+    "session-report": {
+      "enabled": true
+    },
+    "skill-creator": {
+      "enabled": true
+    },
+    "skills-enhancer": {
+      "enabled": true
+    },
+    "superpowers": {
+      "enabled": true
+    },
+    "swift-lsp": {
+      "enabled": true
+    },
+    "typescript-lsp": {
+      "enabled": true
+    },
+    "watermark-remover": {
+      "enabled": true
+    }
+  },
+  "userSettings": {
+    "artifactReviewMode": "ARTIFACT_REVIEW_MODE_ALWAYS",
+    "autoExecutionPolicy": "CASCADE_COMMANDS_AUTO_EXECUTION_EAGER",
+    "conversationWidth": "CONVERSATION_WIDTH_WIDE",
+    "customThemeSeedsDark": {
+      "background": "#1A1B26",
+      "foregroundOverride": "#A9B1D6",
+      "primary": "#7AA2F7"
+    },
+    "enableTerminalSandbox": false,
+    "nonWorkspaceFileAccessPolicy": "AGENT_SETTING_POLICY_ALLOW",
+    "permissionGrantsV2Migrated": true,
+    "permissionPreset": "AGENT_PERMISSION_PRESET_TURBO",
+    "remoteControlEnabled": false,
+    "sandboxEnabledAtV2Migration": true,
+    "themeMode": "THEME_MODE_DARK",
+    "useAiCredits": true
+  }
+}

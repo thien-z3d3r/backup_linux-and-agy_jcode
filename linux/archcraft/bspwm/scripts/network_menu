@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+
+## Copyright (C) 2020-2026 Aditya Shakya <adi1090x@gmail.com>
+
+DIR="$HOME/.config/bspwm"
+
+if command -v networkmanager_dmenu >/dev/null 2>&1; then
+	networkmanager_dmenu --config "$DIR"/themes/networkmenu_config.ini
+else
+	"$DIR"/scripts/nmd
+fi

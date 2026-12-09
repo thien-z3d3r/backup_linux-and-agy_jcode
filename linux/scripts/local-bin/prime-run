@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Run application with discrete NVIDIA RTX 5060 (8GB VRAM) offload
+export __NV_PRIME_RENDER_OFFLOAD=1
+export __VK_LAYER_NV_optimus=NVIDIA_only
+export __GLX_VENDOR_LIBRARY_NAME=nvidia
+export MESA_VK_DEVICE_SELECT=10de:2d19
+export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/nvidia_icd.json
+export VKD3D_VULKAN_DEVICE=0
+export DXVK_CONFIG_FILE="$HOME/.config/dxvk/dxvk.conf"
+export PROTON_ENABLE_NVAPI=1
+export DXVK_ENABLE_NVAPI=1
+
+exec "$@"

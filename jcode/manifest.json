@@ -1,0 +1,33 @@
+{
+  "title": "Unified Antigravity & Jcode Skills Registry",
+  "generated_at": "2026-12-09T05:13:05.667850+00:00",
+  "total_skill_entries": 1180,
+  "canonical_skills_count": 1158,
+  "alias_count": 22,
+  "jcode_active_skills_count": 23,
+  "jcode_active_skills": [
+    "backend-architect",
+    "clean-code",
+    "code-review",
+    "design-taste-frontend",
+    "figma",
+    "figma-code-connect",
+    "figma-create-new-file",
+    "figma-design-to-code",
+    "figma-generate-design",
+    "figma-generate-diagram",
+    "figma-generate-library",
+    "figma-implement-design",
+    "figma-use",
+    "frontend-design",
+    "gdocs-ai-edit",
+    "graphify",
+    "library-router",
+    "obsidian-workflow",
+    "remove-claude-marks",
+    "security-review",
+    "systematic-debugging",
+    "taste-skill",
+    "tdd"
+  ]
+}

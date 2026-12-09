@@ -1,0 +1,12 @@
+#!/bin/sh
+# Spotify-TUI Launcher script for Rofi / Desktop environments
+
+if command -v foot >/dev/null 2>&1; then
+    exec foot --app-id=spotify-tui --title="Spotify TUI" $HOME/.local/bin/spotify-tui "$@"
+elif command -v alacritty >/dev/null 2>&1; then
+    exec alacritty --class spotify-tui -T "Spotify TUI" -e $HOME/.local/bin/spotify-tui "$@"
+elif [ -n "$TERMINAL" ]; then
+    exec "$TERMINAL" -e $HOME/.local/bin/spotify-tui "$@"
+else
+    exec $HOME/.local/bin/spotify-tui "$@"
+fi

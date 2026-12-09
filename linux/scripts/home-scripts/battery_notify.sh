@@ -1,0 +1,1 @@
+system/battery_notify.sh

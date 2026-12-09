@@ -1,0 +1,42 @@
+{
+  "mcpServers": {
+    "3dvalley": {
+      "type": "http",
+      "url": "https://3dvalley.com/mcp"
+    },
+    "blender": {
+      "command": "uvx",
+      "args": [
+        "blender-mcp"
+      ]
+    },
+    "figma": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "figma-developer-mcp",
+        "--stdio"
+      ],
+      "env": {
+        "FIGMA_API_KEY": "YOUR_FIGMA_API_KEY"
+      }
+    },
+    "obsidian-workflow": {
+      "command": "python3",
+      "args": [
+        "__HOME__/jcode_cfg/plugins/obsidian-workflow/server.py"
+      ],
+      "env": {
+        "OBSIDIAN_VAULT_PATH": "__HOME__/Documents/Obsidian Vault",
+        "OBSIDIAN_WORKFLOW_DIR": "Agentic Workflows"
+      }
+    },
+    "graphify": {
+      "command": "__HOME__/.local/bin/graphify-mcp",
+      "args": [],
+      "env": {
+        "GRAPHIFY_MAX_CONTEXTS": "12"
+      }
+    }
+  }
+}

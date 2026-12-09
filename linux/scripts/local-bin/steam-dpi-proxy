@@ -1,0 +1,133 @@
+#!/usr/bin/env python3
+"""
+Lightweight local HTTP CONNECT proxy with TLS Client Hello splitting.
+Bypasses Vietnam ISP (FPT/VNPT/Viettel) SNI DPI filtering for Steam and blocked services.
+"""
+import os
+import sys
+import socket
+import select
+import threading
+
+LISTEN_HOST = "127.0.0.1"
+LISTEN_PORT = 10888
+
+def relay(s1, s2):
+    try:
+        while True:
+            r, _, _ = select.select([s1, s2], [], [], 60)
+            if not r:
+                break
+            for s in r:
+                other = s2 if s is s1 else s1
+                data = s.recv(16384)
+                if not data:
+                    return
+                other.sendall(data)
+    except Exception:
+        pass
+
+def handle_client(client_sock):
+    dest_sock = None
+    try:
+        req = b""
+        while b"\r\n\r\n" not in req:
+            chunk = client_sock.recv(4096)
+            if not chunk:
+                return
+            req += chunk
+            if len(req) > 65536:
+                return
+
+        lines = req.split(b"\r\n")
+        first_line = lines[0].decode(errors="ignore")
+        parts = first_line.split(" ")
+        if len(parts) < 2:
+            return
+
+        method = parts[0]
+        target = parts[1]
+
+        if method == "CONNECT":
+            if ":" in target:
+                host, port_str = target.split(":", 1)
+                port = int(port_str)
+            else:
+                host = target
+                port = 443
+
+            dest_sock = socket.create_connection((host, port), timeout=6)
+            dest_sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            client_sock.sendall(b"HTTP/1.1 200 Connection Established\r\n\r\n")
+
+            # Receive the initial TLS Client Hello
+            first_data = client_sock.recv(4096)
+            if first_data:
+                # If TLS handshake record (0x16, 0x03), split into 2 packets
+                # Splitting first 2 bytes bypasses ISP SNI DPI inspection
+                if len(first_data) > 5 and first_data[0] == 0x16:
+                    dest_sock.sendall(first_data[:2])
+                    dest_sock.sendall(first_data[2:])
+                else:
+                    dest_sock.sendall(first_data)
+
+            relay(client_sock, dest_sock)
+        else:
+            # Plain HTTP request forwarding
+            # Extract Host header
+            host = None
+            port = 80
+            for line in lines[1:]:
+                if line.lower().startswith(b"host:"):
+                    h = line.split(b":", 1)[1].strip().decode(errors="ignore")
+                    if ":" in h:
+                        host, port_str = h.split(":", 1)
+                        port = int(port_str)
+                    else:
+                        host = h
+                    break
+
+            if not host:
+                return
+
+            dest_sock = socket.create_connection((host, port), timeout=6)
+            dest_sock.sendall(req)
+            relay(client_sock, dest_sock)
+
+    except Exception:
+        pass
+    finally:
+        try:
+            client_sock.close()
+        except Exception:
+            pass
+        if dest_sock:
+            try:
+                dest_sock.close()
+            except Exception:
+                pass
+
+def main():
+    server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        server.bind((LISTEN_HOST, LISTEN_PORT))
+    except OSError as e:
+        print(f"Error binding to {LISTEN_HOST}:{LISTEN_PORT}: {e}", file=sys.stderr)
+        sys.exit(1)
+
+    server.listen(128)
+    print(f"Steam DPI bypass proxy listening on {LISTEN_HOST}:{LISTEN_PORT}")
+
+    while True:
+        try:
+            client_sock, _ = server.accept()
+            t = threading.Thread(target=handle_client, args=(client_sock,), daemon=True)
+            t.start()
+        except KeyboardInterrupt:
+            break
+        except Exception:
+            continue
+
+if __name__ == "__main__":
+    main()

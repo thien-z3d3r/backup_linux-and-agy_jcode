@@ -1,0 +1,8 @@
+{
+  "name": "quota-optimizer",
+  "version": "1.0.0",
+  "description": "Quota, context-budget, model-tiering, and phase-compaction optimizer for agy.",
+  "author": {
+    "name": "Antigravity Local Architecture"
+  }
+}

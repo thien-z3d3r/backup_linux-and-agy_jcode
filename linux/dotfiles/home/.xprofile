@@ -1,0 +1,10 @@
+xrdb "$HOME/.Xresources" &
+
+export GTK_IM_MODULE=fcitx
+export QT_IM_MODULE=fcitx
+export XMODIFIERS=@im=fcitx
+export SDL_IM_MODULE=fcitx
+
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+    dbus-update-activation-environment --systemd GTK_IM_MODULE QT_IM_MODULE XMODIFIERS SDL_IM_MODULE
+fi

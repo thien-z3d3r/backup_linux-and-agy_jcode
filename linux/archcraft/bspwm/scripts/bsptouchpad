@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+
+## Manage and optimize touchpad settings via xinput (libinput) for bspwm.
+
+set -euo pipefail
+
+get_touchpad_id() {
+	xinput list --id-only 2>/dev/null | while read -r id; do
+		name=$(xinput list --name-only "$id" 2>/dev/null || true)
+		if [[ "$name" =~ [Tt]ouchpad ]]; then
+			echo "$id"
+			return 0
+		fi
+	done
+}
+
+set_prop() {
+	local id="$1"
+	local prop="$2"
+	shift 2
+	xinput set-prop "$id" "$prop" "$@" 2>/dev/null || true
+}
+
+notify_tp() {
+	local msg="$1"
+	if command -v dunstify >/dev/null 2>&1; then
+		dunstify -u low -h string:x-dunst-stack-tag:obtouchpad -i input-touchpad "Touchpad" "$msg"
+	fi
+}
+
+apply_init() {
+	local id
+	id=$(get_touchpad_id)
+	[[ -n "$id" ]] || exit 0
+
+	# Tap-to-click (1-finger left, 2-finger right, 3-finger middle) + tap-and-drag
+	set_prop "$id" "libinput Tapping Enabled" 1
+	set_prop "$id" "libinput Tapping Drag Enabled" 1
+	set_prop "$id" "libinput Tapping Drag Lock Enabled" 0
+	set_prop "$id" "libinput Tapping Button Mapping Enabled" 1 0
+
+	# Natural two-finger scrolling + horizontal scroll
+	set_prop "$id" "libinput Natural Scrolling Enabled" 1
+	set_prop "$id" "libinput Scroll Method Enabled" 1 0 0
+	set_prop "$id" "libinput Horizontal Scroll Enabled" 1
+	set_prop "$id" "libinput Scrolling Pixel Distance" 15
+
+	# Clickfinger (1/2/3-finger press anywhere on the clickpad)
+	set_prop "$id" "libinput Click Method Enabled" 0 1
+
+	# Palm rejection while typing
+	set_prop "$id" "libinput Disable While Typing Enabled" 1
+
+	# Adaptive acceleration tuned for 2048x1280 (2560x1600 @ 1.25x) display
+	set_prop "$id" "libinput Accel Profile Enabled" 1 0 0
+	set_prop "$id" "libinput Accel Speed" 0.35
+}
+
+get_state() {
+	local id="$1"
+	xinput list-props "$id" 2>/dev/null | awk -F':\t' '/Device Enabled/ {print $2; exit}'
+}
+
+set_state() {
+	local target="$1"
+	local id
+	id=$(get_touchpad_id)
+	[[ -n "$id" ]] || exit 1
+
+	if [[ "$target" == "1" ]]; then
+		xinput enable "$id"
+		apply_init
+		notify_tp "Enabled"
+	else
+		xinput disable "$id"
+		notify_tp "Disabled"
+	fi
+}
+
+case "${1:---init}" in
+	--init)
+		apply_init
+		;;
+	--on)
+		set_state 1
+		;;
+	--off)
+		set_state 0
+		;;
+	--toggle)
+		id=$(get_touchpad_id)
+		[[ -n "$id" ]] || exit 1
+		if [[ "$(get_state "$id")" == "1" ]]; then
+			set_state 0
+		else
+			set_state 1
+		fi
+		;;
+	--status)
+		id=$(get_touchpad_id)
+		[[ -n "$id" ]] || { echo "not found"; exit 1; }
+		if [[ "$(get_state "$id")" == "1" ]]; then
+			echo "enabled"
+		else
+			echo "disabled"
+		fi
+		;;
+	*)
+		echo "Usage: bsptouchpad [--init|--toggle|--on|--off|--status]" >&2
+		exit 1
+		;;
+esac

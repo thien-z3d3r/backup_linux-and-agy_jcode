@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+
+## Rofi NetworkManager menu fallback when networkmanager_dmenu is not installed.
+
+DIR="$HOME/.config/bspwm"
+STYLE="default"
+[[ -f "$DIR/themes/.current" ]] && STYLE="$(cat "$DIR/themes/.current")"
+RASI="$DIR/themes/$STYLE/rofi/networkmenu.rasi"
+ASKPASS_RASI="$DIR/themes/$STYLE/rofi/askpass.rasi"
+
+if command -v networkmanager_dmenu >/dev/null 2>&1; then
+	exec networkmanager_dmenu --config "$DIR/themes/networkmenu_config.ini" "$@"
+fi
+
+wifi_state="$(nmcli -t -f WIFI general 2>/dev/null | head -n1)"
+if [[ "$wifi_state" == "enabled" ]]; then
+	toggle_opt="Disable Wi-Fi"
+else
+	toggle_opt="Enable Wi-Fi"
+fi
+
+active_conns="$(nmcli -t -f NAME,TYPE,DEVICE connection show --active 2>/dev/null | awk -F: '{print "[Active] " $1 " (" $2 ")"}')"
+wifi_list="$(nmcli -t -f IN-USE,SSID,SECURITY,SIGNAL device wifi list 2>/dev/null | awk -F: '$2 != "" {mark=($1=="*"?"* ":"  "); printf "%s%s [%s%% %s]\n", mark, $2, $4, ($3==""?"Open":$3)}' | awk '!seen[$0]++')"
+
+menu_items="$toggle_opt"
+[[ -n "$active_conns" ]] && menu_items+=$'\n'"$active_conns"
+[[ -n "$wifi_list" ]] && menu_items+=$'\n'"$wifi_list"
+menu_items+=$'\n'"Rescan Wi-Fi"$'\n'"Connection Editor"$'\n'"Terminal UI (nmtui)"
+
+chosen="$(printf '%s\n' "$menu_items" | rofi -dmenu -i -p "Network" -theme "$RASI")"
+[[ -z "$chosen" ]] && exit 0
+
+case "$chosen" in
+	"Enable Wi-Fi")
+		nmcli radio wifi on && dunstify -u low "Wi-Fi Enabled"
+		;;
+	"Disable Wi-Fi")
+		nmcli radio wifi off && dunstify -u low "Wi-Fi Disabled"
+		;;
+	"Rescan Wi-Fi")
+		nmcli device wifi rescan 2>/dev/null || true
+		exec "$0"
+		;;
+	"Connection Editor")
+		exec nm-connection-editor
+		;;
+	"Terminal UI (nmtui)")
+		exec "$DIR/scripts/bspterm" -e nmtui
+		;;
+	"[Active] "*)
+		cname="${chosen#\[Active\] }"
+		cname="${cname% (*}"
+		nmcli connection down id "$cname" && dunstify -u low "Disconnected: $cname"
+		;;
+	*)
+		ssid="${chosen#\* }"
+		ssid="${ssid#  }"
+		ssid="${ssid% \[*}"
+		if [[ "$chosen" == \** ]]; then
+			nmcli connection down id "$ssid" && dunstify -u low "Disconnected: $ssid"
+		else
+			if ! nmcli device wifi connect "$ssid" 2>/dev/null; then
+				pass="$(rofi -dmenu -password -p "Password ($ssid)" -theme "$ASKPASS_RASI")"
+				[[ -n "$pass" ]] || exit 0
+				if nmcli device wifi connect "$ssid" password "$pass"; then
+					dunstify -u low "Connected to $ssid"
+				else
+					dunstify -u normal "Failed to connect to $ssid"
+				fi
+			else
+				dunstify -u low "Connected to $ssid"
+			fi
+		fi
+		;;
+esac

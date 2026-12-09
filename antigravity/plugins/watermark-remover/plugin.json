@@ -1,0 +1,11 @@
+{
+  "name": "watermark-remover",
+  "version": "0.6.0",
+  "description": "Autorun AI watermark, invisible Unicode, C2PA/EXIF/XMP metadata, and generator-tag cleaner for Antigravity.",
+  "author": {
+    "name": "haidrrrry",
+    "url": "https://github.com/haidrrrry/claude-watermark-remover"
+  },
+  "repository": "https://github.com/haidrrrry/claude-watermark-remover",
+  "logo": "assets/logo.svg"
+}

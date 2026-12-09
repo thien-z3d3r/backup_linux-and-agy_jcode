@@ -1,0 +1,153 @@
+#######################################################################
+#                           BSPWM BINDINGS                            #
+#######################################################################
+
+
+# quit/restart bspwm
+super + alt + {q,r}
+	bspc {quit, wm -r}
+
+# Toggle floating
+super + d
+	bspc node -t '~floating'
+
+# close and kill
+super + {_,shift + }q
+	bspc node -{c,k}
+
+# Send focused window to another workspace
+# bspwm defines 9 desktops (一…九); bind all 9, not 1-8.
+super + {_, shift + }{1-9}
+	bspc {desktop -f, node -d} '^{1-9}'
+
+# Focus on window in direction
+super + {h,j,k,l}
+	bspc node -f {west,south,north,east}
+
+# Switch Workspace
+ctrl + alt + {Right, Left}
+	bspc desktop -f {next.local, prev.local}
+
+# Switch to last open workspace
+alt + {Tab, grave}
+	bspc {node, desktop} -f last
+
+# Fullscreen or Monocle
+super + f
+	bspc desktop -l next
+
+#######################################################################
+#                              Preselect                              #
+#######################################################################
+
+# preselect the direction
+super + ctrl + {h,j,k,l}
+	bspc node -p {west,south,north,east}
+
+# preselect the ratio
+super + ctrl + {1-9}
+	bspc node -o 0.{1-9}
+
+# cancel the preselection for the focused node
+super + ctrl + space
+	bspc node -p cancel
+
+# cancel the preselection for the focused desktop
+super + ctrl + shift + space
+	bspc query -N -d | xargs -I id -n 1 bspc node id -p cancel
+
+#######################################################################
+#                             MOVE/RESIZE                             #
+#######################################################################
+
+# move focused window to the prev/next workspace and follow it there
+shift + ctrl + {Left,Right}
+	id=$(bspc query --nodes --node); bspc node --to-desktop {prev,next}; bspc desktop --focus {prev,next}; bspc node --focus "${id}"
+
+# expand a window by moving one of its side outward
+super + alt + {h,j,k,l}
+	bspc node -z {left -20 0,bottom 0 20,top 0 -20,right 20 0}
+
+# contract a window by moving one of its side inward
+super + alt + shift + {h,j,k,l}
+	bspc node -z {right -20 0,top 0 20,bottom 0 -20,left 20 0}
+
+# move a floating window
+super + {Left,Down,Up,Right}
+	bspc node -v {-20 0,0 20,0 -20,20 0}
+
+super + v
+    CM_LAUNCHER=rofi clipmenu
+
+#######################################################################
+#                           SYSTEM CONTROLS                           #
+#######################################################################
+
+# Reload sxhkd config live (SIGUSR1 -- no restart needed)
+super + shift + x
+	pkill -USR1 -x sxhkd && notify-send "sxhkd" "Config reloaded"
+
+# Lock the screen
+alt + l
+  slock
+
+#######################################################################
+#                            APPLICATIONS                             #
+#######################################################################
+
+# Notify Running Torrents
+shift + alt + t
+    notifytorrents
+
+# Toggle do-not-disturb (dunst)
+super + shift + n
+    $HOME/bin/bash_scripts/system/dunst-dnd-toggle.sh
+
+super + {t,y,o,w}
+    {$TERMINAL,$HOME/bin/bash_scripts/media/ytfzf -D,$TERMINAL -e htop, firefox}
+
+# super + space was defined twice; sxhkd honours only the last, so the dead
+# rofi-bangs binding is removed. Launcher is the rofi ribbon.
+super + space
+   $HOME/.config/rofi/launchers/ribbon/launcher.sh
+
+super + m
+   $TERMINAL -e neomutt
+
+alt  + n
+   $TERMINAL -e newsboat
+
+super + p
+   $HOME/.config/polybar/scripts/powermenu
+
+# Screenshots (maim)
+Print
+    mkdir -p "$HOME/Pictures/screenshots" && maim -u "$HOME/Pictures/screenshots/$(date +%Y%m%d-%H%M%S).png"
+
+shift + Print
+    mkdir -p "$HOME/Pictures/screenshots" && maim -s -u "$HOME/Pictures/screenshots/$(date +%Y%m%d-%H%M%S).png"
+
+# Volume / brightness OSD (media keys)
+XF86AudioRaiseVolume
+    $HOME/bin/bash_scripts/system/volume-osd.sh up
+
+XF86AudioLowerVolume
+    $HOME/bin/bash_scripts/system/volume-osd.sh down
+
+XF86AudioMute
+    $HOME/bin/bash_scripts/system/volume-osd.sh mute
+
+XF86MonBrightnessUp
+    $HOME/bin/bash_scripts/system/brightness-osd.sh up
+
+XF86MonBrightnessDown
+    $HOME/bin/bash_scripts/system/brightness-osd.sh down
+
+# >>> jcode launch hotkeys (managed) >>>
+# jcode: openeq
+super + semicolon
+    '$HOME/.jcode/hotkey/launch_jcode_0_cmd_semicolon.sh'
+# jcode: home
+super + apostrophe
+    '$HOME/.jcode/hotkey/launch_jcode_1_cmd_quote.sh'
+# <<< jcode launch hotkeys (managed) <<<

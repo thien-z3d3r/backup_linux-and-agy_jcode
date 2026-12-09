@@ -1,0 +1,227 @@
+#!/usr/bin/env bash
+
+## Copyright (C) 2020-2026 Aditya Shakya <adi1090x@gmail.com>
+##
+## BSPWM config file for Archcraft
+
+## General ---------------------------------------------------#
+
+## Bspwm config directory
+BSPDIR="$HOME/.config/bspwm"
+
+## Export bspwm/bin dir to PATH
+export PATH="${PATH}:$BSPDIR/scripts"
+export XDG_CURRENT_DESKTOP='bspwm'
+
+## Run java applications without issues
+export _JAVA_AWT_WM_NONREPARENTING=1
+#wmname LG3D
+
+## Current theme ---------------------------------------------#
+
+## Bspwm colors
+BSPWM_FBC='#81A1C1'
+BSPWM_NBC='#2E3440'
+BSPWM_ABC='#B48EAD'
+BSPWM_PFC='#A3BE8C'
+
+## Bspwm appearance
+BSPWM_BORDER='1'
+BSPWM_GAP='10'
+BSPWM_SRATIO='0.50'
+
+## Configurations --------------------------------------------#
+
+## Manage Monitors and Workspaces
+##
+## Default Setup (Set 8 workspaces on each monitor)
+default_workspaces() {
+	for monitor in `xrandr -q | grep -w 'connected' | cut -d' ' -f1`; do
+		bspc monitor "$monitor" -d $'\uf120' $'\uf269' $'\uf07c' $'\uf121' $'\uf02d' $'\uf086' $'\uf16a' $'\uf013'
+	done
+}
+
+## Two Monitors Setup (Laptop and external monitor, set 4 workspaces on each monitor)
+two_monitors_workspaces() {
+	# change these values according to your system
+	# you can use `xrandr -q` to get the names of monitors
+	INTERNAL_MONITOR="DP-0"
+	EXTERNAL_MONITOR="HDMI-0"
+	if [[ $(xrandr -q | grep "${EXTERNAL_MONITOR} connected") ]]; then
+		bspc monitor "$EXTERNAL_MONITOR" -d $'\uf120' $'\uf269' $'\uf07c' $'\uf121'
+		bspc monitor "$INTERNAL_MONITOR" -d $'\uf02d' $'\uf086' $'\uf16a' $'\uf013'
+		bspc wm -O "$EXTERNAL_MONITOR" "$INTERNAL_MONITOR"
+	else
+		bspc monitor "$INTERNAL_MONITOR" -d $'\uf120' $'\uf269' $'\uf07c' $'\uf121' $'\uf02d' $'\uf086' $'\uf16a' $'\uf013'
+	fi
+}
+
+## Three Monitors Setup (Laptop and two external monitor, 3-2-3 workspaces)
+three_monitors_workspaces() {
+	# again, change these values accordingly
+	MONITOR_1="eDP"
+	MONITOR_2="HDMI-A-0"
+	MONITOR_3="HDMI-A-1"
+	bspc monitor "$MONITOR_1" -d $'\uf120' $'\uf269'
+	bspc monitor "$MONITOR_2" -d $'\uf07c' $'\uf121' $'\uf02d'
+	bspc monitor "$MONITOR_3" -d $'\uf086' $'\uf16a' $'\uf013'
+	bspc wm -O "$MONITOR_2" "$MONITOR_1" "$MONITOR_3"
+}
+
+## Remove unplugged/disabled monitors cleanly so windows aren't trapped off-screen
+bspc config remove_disabled_monitors true
+bspc config remove_unplugged_monitors true
+bspc config merge_overlapping_monitors true
+
+## Configure connected monitors safely before assigning workspaces
+## HDMI-0 (external): 120Hz  |  DP-0 (internal eDP-1): 165Hz @ 1.25x scale (2048x1280)
+"$BSPDIR"/scripts/bspmonitors --init
+
+## Uncomment only one function according to your needs
+default_workspaces
+#two_monitors_workspaces
+#three_monitors_workspaces
+
+## Apply bspwm configurations
+bspc config border_width "$BSPWM_BORDER"
+bspc config window_gap "$BSPWM_GAP"
+bspc config split_ratio "$BSPWM_SRATIO"
+
+bspc config focused_border_color "$BSPWM_FBC"
+bspc config normal_border_color "$BSPWM_NBC"
+bspc config active_border_color "$BSPWM_ABC"
+bspc config presel_feedback_color "$BSPWM_PFC"
+
+bspc config borderless_monocle true
+bspc config gapless_monocle true
+bspc config single_monocle false
+bspc config focus_follows_pointer true
+bspc config presel_feedback true
+# Keep at bspwm's 17ms (~60Hz) default: lower values (e.g. 5ms) flood tiled GPU/Electron clients and stall picom
+bspc config pointer_motion_interval 17
+bspc config pointer_modifier mod4
+bspc config pointer_action1 move
+bspc config pointer_action2 resize_side
+bspc config pointer_action3 resize_corner
+
+## Manage all the unmanaged windows remaining from a previous session.
+bspc wm --adopt-orphans
+
+## Window rules ----------------------------------------------#
+
+## remove all rules first
+bspc rule -r *:*
+
+## 1 > terminal (always open terminal on workspace-1)
+bspc rule -a Alacritty desktop='^1' follow=on focus=on
+bspc rule -a Xfce4-terminal desktop='^1' follow=on focus=on
+
+## 2 > web (always open web browser on workspace-2)
+bspc rule -a firefox desktop='^2' follow=on focus=on
+bspc rule -a chromium desktop='^2' follow=on focus=on
+
+## 3 > files (always open file manager on workspace-3)
+declare -a files=(Pcmanfm Thunar qBittorrent)
+for i in ${files[@]}; do
+   bspc rule -a $i desktop='^3' follow=on focus=on; done
+
+## 4 > code (always open editors on workspace-4)
+declare -a code=(Geany code-oss)
+for i in ${code[@]}; do
+   bspc rule -a $i desktop='^4' follow=on focus=on; done
+
+## 5 > office and docs (always open office/doc apps on workspace-5)
+declare -a office=(Gucharmap Atril Evince \
+libreoffice-writer libreoffice-calc libreoffice-impress \
+libreoffice-startcenter libreoffice Soffice *:libreofficedev *:soffice)
+for i in ${office[@]}; do
+   bspc rule -a $i desktop='^5' follow=on focus=on; done
+
+## 6 > communication (always open communication apps on workspace-6)
+declare -a comm=(Thunderbird TelegramDesktop Hexchat)
+for i in ${comm[@]}; do
+   bspc rule -a $i desktop='^6' follow=on focus=on; done
+
+## 7 > media (always open media apps on workspace-7)
+declare -a media=(Audacity Music MPlayer Lxmusic Inkscape Gimp-2.10 obs)
+for i in ${media[@]}; do
+   bspc rule -a $i desktop='^7' state=floating follow=on focus=on; done
+
+## 8 > system (always open system apps on workspace-8)
+bspc rule -a 'VirtualBox Manager' desktop='^8' follow=on focus=on
+bspc rule -a GParted desktop='^8' follow=on focus=on
+declare -a settings=(Lxappearance Lxtask Lxrandr Arandr \
+System-config-printer.py Pavucontrol Exo-helper-1 \
+Xfce4-power-manager-settings)
+for i in ${settings[@]}; do
+   bspc rule -a $i desktop='^8' state=floating follow=on focus=on; done
+
+## Always Floating Apps
+declare -a floating=(alacritty-float kitty-float Pcmanfm Thunar Onboard Yad 'Firefox:Places' \
+Viewnior feh Nm-connection-editor Catfish calamares Calamares archcraft-help archcraft-welcome)
+for i in ${floating[@]}; do
+   bspc rule -a $i state=floating follow=on focus=on; done
+
+bspc rule -a Conky state=floating manage=off
+bspc rule -a stalonetray state=floating manage=off
+bspc rule -a '*:btop' state=floating center=on
+
+## Autostart -------------------------------------------------#
+
+# Kill if already running
+killall -9 xsettingsd sxhkd dunst ksuperkey xfce4-power-manager bspc conky redshift 2>/dev/null || true
+command -v redshift >/dev/null 2>&1 && redshift -x 2>/dev/null || true
+pkill -f '^(/usr/bin/|/bin/)?(bash|sh|python3?) /[^ ]*/[.]config/bspwm/scripts/(bspfloat|bsphotplug)' 2>/dev/null || true
+pkill -f '^(/usr/bin/|/bin/)?(bash|sh) /[^ ]*(xset-repeat-logger|random-wallpaper)[.]sh' 2>/dev/null || true
+
+# Lauch xsettingsd daemon
+command -v xsettingsd >/dev/null 2>&1 && xsettingsd --config="$BSPDIR"/xsettingsd &
+
+# polkit agent
+if [[ -x /usr/lib/xfce-polkit/xfce-polkit ]]; then
+	pidof xfce-polkit >/dev/null || /usr/lib/xfce-polkit/xfce-polkit &
+elif [[ -x /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 ]]; then
+	if ! pidof polkit-gnome-authentication-agent-1 >/dev/null; then
+		/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
+	fi
+fi
+
+# Keyboard repeat rate (300ms delay, 50Hz repeat) + udev drift guard
+xset r rate 300 50
+if [[ -x "$HOME/bin/bash_scripts/system/xset-repeat-logger.sh" ]]; then
+	"$HOME/bin/bash_scripts/system/xset-repeat-logger.sh" &
+fi
+
+# Lauch keybindings daemon (use /bin/sh to avoid zsh startup overhead per hotkey)
+SXHKD_SHELL=/bin/sh sxhkd -c "$BSPDIR"/sxhkdrc &
+
+# Enable Super Keys For Menu
+if command -v ksuperkey >/dev/null 2>&1; then
+	ksuperkey -e 'Super_L=Alt_L|F1' &
+	ksuperkey -e 'Super_R=Alt_L|F1' &
+fi
+
+# Enable power management
+command -v xfce4-power-manager >/dev/null 2>&1 && xfce4-power-manager &
+
+# Fix cursor & configure touchpad
+xsetroot -cursor_name left_ptr
+bsptouchpad --init
+
+# Restore wallpaper
+"$BSPDIR"/themes/wallpaper.sh
+
+# Start mpd
+command -v mpd >/dev/null 2>&1 && ! pidof mpd >/dev/null && mpd &
+
+# Start clipmenud for clipboard history (Alt+Space / Super+V)
+if command -v clipmenud >/dev/null 2>&1 && ! pgrep -f clipmenud >/dev/null; then
+	clipmenud &
+fi
+
+# Start bspwm scripts
+bspbar
+bspcomp
+bspdunst
+bspfloat &
+bsphotplug &

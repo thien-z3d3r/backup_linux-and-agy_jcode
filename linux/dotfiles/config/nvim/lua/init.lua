@@ -1,0 +1,7 @@
+require('plugins')
+require('general')
+require('settings')
+require('mappings')
+require('config')
+require('autocommands')
+require('ai').setup()

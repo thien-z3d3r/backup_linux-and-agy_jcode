@@ -1,0 +1,31 @@
+# Runtime caches & bytecode
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+node_modules/
+.DS_Store
+Thumbs.db
+
+# Shell & editor temporary files
+.zcompdump*
+*.swp
+*.swo
+*~
+*.bak
+*.bak.*
+*.bak-*
+
+# Secrets & local credentials (never commit)
+.env
+*.env
+!*.env.example
+.git-credentials
+*oauth*.json
+*token*.json
+*.pem
+*.key
+*.sqlite3*
+*.db*
+*.log

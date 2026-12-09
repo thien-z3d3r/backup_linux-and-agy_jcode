@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+
+## Copyright (C) 2020-2026 Aditya Shakya <adi1090x@gmail.com>
+##
+## Simple script to pick color quickly.
+
+if command -v xcolor >/dev/null 2>&1; then
+	color=$(xcolor --format hex --preview-size 255 --scale 10)
+elif command -v slop >/dev/null 2>&1 && command -v import >/dev/null 2>&1; then
+	coords=$(slop -f "%x %y" 2>/dev/null) || exit 0
+	read -r px py <<< "$coords"
+	[[ -n "$px" && -n "$py" ]] || exit 0
+	color=$(import -window root -crop "1x1+${px}+${py}" -depth 8 txt:- 2>/dev/null | grep -oE '#[0-9A-Fa-f]{6}' | head -n1)
+else
+	dunstify -u low -h string:x-dunst-stack-tag:obcolorpicker "Color picker requires xcolor or slop+imagemagick."
+	exit 1
+fi
+
+image="/tmp/${color}.png"
+
+main() {
+	if [[ -n "$color" ]]; then
+		if command -v xclip >/dev/null 2>&1; then
+			printf '%s' "$color" | xclip -selection clipboard
+		elif command -v xsel >/dev/null 2>&1; then
+			printf '%s' "$color" | xsel -b
+		fi
+		if command -v convert >/dev/null 2>&1; then
+			convert -size 48x48 xc:"$color" "${image}"
+			dunstify -u low -h string:x-dunst-stack-tag:obcolorpicker -i "${image}" "$color, copied to clipboard."
+		else
+			dunstify -u low -h string:x-dunst-stack-tag:obcolorpicker "$color, copied to clipboard."
+		fi
+	fi
+}
+
+main

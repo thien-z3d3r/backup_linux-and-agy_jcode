@@ -1,0 +1,1 @@
+system/niri.setup.sh

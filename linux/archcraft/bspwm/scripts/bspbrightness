@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+
+## Copyright (C) 2020-2026 Aditya Shakya <adi1090x@gmail.com>
+##
+## Script to manage brightness on Archcraft (with brightnessctl fallback).
+
+if [[ -d /usr/share/archcraft/icons/dunst ]]; then
+	iDIR='/usr/share/archcraft/icons/dunst'
+else
+	iDIR="$HOME/.local/share/icons/archcraft/dunst"
+fi
+
+CARD=$(ls /sys/class/backlight 2>/dev/null | head -n 1)
+
+get_backlight() {
+	if [[ "$CARD" == *"intel_"* ]] && command -v xbacklight >/dev/null 2>&1; then
+		BNESS=$(xbacklight -get)
+		LIGHT=${BNESS%.*}
+	elif command -v light >/dev/null 2>&1; then
+		LIGHT=$(printf "%.0f\n" "$(light -G)")
+	else
+		LIGHT=$(brightnessctl -m | cut -d',' -f4 | tr -d '%')
+	fi
+	echo "${LIGHT}%"
+}
+
+get_icon() {
+	backlight="$(get_backlight)"
+	current="${backlight%%%}"
+	if [[ ("$current" -ge "0") && ("$current" -le "20") ]]; then
+		icon="$iDIR"/brightness-20.png
+	elif [[ ("$current" -ge "20") && ("$current" -le "40") ]]; then
+		icon="$iDIR"/brightness-40.png
+	elif [[ ("$current" -ge "40") && ("$current" -le "60") ]]; then
+		icon="$iDIR"/brightness-60.png
+	elif [[ ("$current" -ge "60") && ("$current" -le "80") ]]; then
+		icon="$iDIR"/brightness-80.png
+	elif [[ ("$current" -ge "80") && ("$current" -le "100") ]]; then
+		icon="$iDIR"/brightness-100.png
+	fi
+}
+
+notify_bl() {
+	get_icon && dunstify -u low -h string:x-dunst-stack-tag:obbacklight -i "$icon" "Brightness : $(get_backlight)"
+}
+
+inc_backlight() {
+	if [[ "$CARD" == *"intel_"* ]] && command -v xbacklight >/dev/null 2>&1; then
+		xbacklight -inc 10 && notify_bl
+	elif command -v light >/dev/null 2>&1; then
+		light -A 5 && notify_bl
+	else
+		brightnessctl set +5% >/dev/null && notify_bl
+	fi
+}
+
+dec_backlight() {
+	if [[ "$CARD" == *"intel_"* ]] && command -v xbacklight >/dev/null 2>&1; then
+		xbacklight -dec 10 && notify_bl
+	elif command -v light >/dev/null 2>&1; then
+		light -U 5 && notify_bl
+	else
+		brightnessctl set 5%- >/dev/null && notify_bl
+	fi
+}
+
+if [[ "$1" == "--get" ]]; then
+	get_backlight
+elif [[ "$1" == "--inc" ]]; then
+	inc_backlight
+elif [[ "$1" == "--dec" ]]; then
+	dec_backlight
+else
+	get_backlight
+fi

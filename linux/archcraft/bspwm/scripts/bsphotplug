@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Event-driven X11 RandR monitor hotplug watcher for bspwm."""
+
+import ctypes
+import os
+import signal
+import subprocess
+import sys
+import time
+
+BSPMONITORS = os.path.expanduser("~/.config/bspwm/scripts/bspmonitors")
+
+
+def main() -> int:
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    signal.signal(signal.SIGINT, lambda *_: sys.exit(0))
+
+    x11 = ctypes.CDLL("libX11.so.6")
+    xrr = ctypes.CDLL("libXrandr.so.2")
+
+    x11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+    x11.XOpenDisplay.restype = ctypes.c_void_p
+    x11.XDefaultRootWindow.argtypes = [ctypes.c_void_p]
+    x11.XDefaultRootWindow.restype = ctypes.c_ulong
+    x11.XFlush.argtypes = [ctypes.c_void_p]
+    x11.XPending.argtypes = [ctypes.c_void_p]
+    x11.XPending.restype = ctypes.c_int
+    x11.XNextEvent.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    x11.XNextEvent.restype = ctypes.c_int
+
+    xrr.XRRQueryExtension.argtypes = [
+        ctypes.c_void_p,
+        ctypes.POINTER(ctypes.c_int),
+        ctypes.POINTER(ctypes.c_int),
+    ]
+    xrr.XRRQueryExtension.restype = ctypes.c_int
+    xrr.XRRSelectInput.argtypes = [ctypes.c_void_p, ctypes.c_ulong, ctypes.c_int]
+    xrr.XRRUpdateConfiguration.argtypes = [ctypes.c_void_p]
+    xrr.XRRUpdateConfiguration.restype = ctypes.c_int
+
+    dpy = x11.XOpenDisplay(None)
+    if not dpy:
+        return 1
+
+    ev_base = ctypes.c_int()
+    err_base = ctypes.c_int()
+    if not xrr.XRRQueryExtension(dpy, ctypes.byref(ev_base), ctypes.byref(err_base)):
+        return 1
+
+    root = x11.XDefaultRootWindow(dpy)
+    # RRScreenChangeNotifyMask (1) | RRCrtcChangeNotifyMask (2) | RROutputChangeNotifyMask (4)
+    xrr.XRRSelectInput(dpy, root, 1 | 2 | 4)
+    x11.XFlush(dpy)
+
+    buf = (ctypes.c_char * 256)()
+
+    def drain_events() -> None:
+        while x11.XPending(dpy) > 0:
+            x11.XNextEvent(dpy, buf)
+            xrr.XRRUpdateConfiguration(buf)
+
+    while True:
+        x11.XNextEvent(dpy, buf)
+        xrr.XRRUpdateConfiguration(buf)
+
+        # Debounce rapid RandR bursts during physical cable plug/unplug
+        time.sleep(0.25)
+        drain_events()
+
+        try:
+            chk = subprocess.run(
+                [BSPMONITORS, "--needs-sync"],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=10,
+            )
+            if chk.returncode == 0:
+                subprocess.run(
+                    [BSPMONITORS, "--hotplug"],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=20,
+                )
+                time.sleep(0.1)
+                drain_events()
+        except subprocess.TimeoutExpired:
+            pass
+
+
+if __name__ == "__main__":
+    sys.exit(main())

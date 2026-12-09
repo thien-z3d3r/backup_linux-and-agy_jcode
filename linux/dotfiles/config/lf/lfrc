@@ -1,0 +1,511 @@
+set previewer ~/.config/lf/preview
+set cleaner ~/.config/lf/cleaner
+
+# Basic Settings
+set preview true
+set drawbox true
+set icons true
+set ignorecase true
+
+set shell zsh
+set shellopts '-eu:--shwordsplit'
+set ifs "\n"
+set filesep "\n"  # default already
+
+%[ $LF_LEVEL -eq 1 ] || echo "Warning: You're in a nested lf instance!"
+
+# Custom Functions
+cmd open ${{
+    case ${f##*.} in
+        cbz) YACReader "$f" & ;return;;
+        cbr) YACReader "$f" & ;return;;
+    esac
+
+    case $(file --mime-type "$f" -bL) in
+        application/vnd.openxmlformats-officedocument.spreadsheetml.sheet)
+            xlsx2csv "$f" | column -t -s , | less -S
+            ;;
+        application/vnd.openxmlformats-officedocument.wordprocessingml.document)
+            pandoc -f docx -t markdown --wrap=preserve "$f" |mdcat | less -r
+            ;;
+        text/html) $BROWSERCLI "$f" ;;
+        text/*|application/json) $EDITOR "$f";;
+        application/pdf)nohup zathura "$f" &> /dev/null &;;
+        image/vnd.djvu)nohup zathura "$f" &> /dev/null &;;
+        image/svg+xml)nohup inkview "$f" &> /dev/null &;;
+        image/*)nohup nsxiv "$f" &> /dev/null &;;
+        video/*)nohup mpv "$f" &> /dev/null &;;
+        *)nohup xdg-open "$f" &> /dev/null & ;;
+    esac
+}}
+
+# Trash cli bindings
+cmd trash ${{
+  printf '%s\n' "$fx" | while IFS= read -r file; do
+    trash-put "$file"
+  done
+}}
+
+cmd folder_size !{{
+    du --max-depth=1 -h --apparent-size | sort -rh
+}}
+
+cmd copy_down ${{
+    cp $fx "$HOME/Downloads/"
+    }}
+#cmd yank-dirname $dirname -- "$f" | head -c-1 | xclip -i -selection clipboard
+#cmd yank-path $printf '%s' "$fx" | xclip -i -selection clipboard
+#cmd yank-basename $basename -a -- $fx | head -c-1 | xclip -i -selection clipboard
+#cmd yank-basename-without-extension &basename -a -- $fx | rev | cut -d. -f2- | rev | head -c-1 | xclip -i -selection clipboard
+
+cmd yank_path ${{
+    echo "$f" | xclip -i -sel clip
+}}
+
+cmd yank_dir ${{
+    echo "${f%/*}" | xclip -i -sel clip
+}}
+
+
+cmd yank_name ${{
+    basename "$f"| xclip -i -sel clip
+}}
+
+
+cmd yank_name_without_extension ${{
+    basename "${f%.*}"| xclip -i -sel clip
+}}
+
+cmd mkdir %mkdir "$@"
+
+cmd mkfile %{{
+  touch "$@"
+}}
+
+
+cmd chmod %{{
+  printf "Mode Bits: "
+  read ans
+  SAVEIFS=$IFS
+  IFS=$(echo -en "\n\b")
+  #for file in ${fx// /'>'}
+  for file in $fx
+  do
+    chmod $ans "$file"
+  done
+  IFS=$SAVEIFS
+
+  lf -remote 'send reload'
+}}
+
+cmd chmod_exec ${{
+  chmod +x $fx
+  lf -remote 'send reload'
+}}
+
+cmd chmod_unexec ${{
+  chmod -x $fx
+  lf -remote 'send reload'
+}}
+
+
+
+cmd setwallpaper %cp "$f" ~/.config/wall.png && xwallpaper --stretch "$f"
+
+cmd fzf_jump ${{
+  res="$(find . -maxdepth 3 | fzf --reverse --header='Jump to location')"
+  if [ -f "$res" ]; then
+    cmd="select"
+  elif [ -d "$res" ]; then
+    cmd="cd"
+  fi
+  lf -remote "send $id $cmd \"$res\""
+}}
+
+
+cmd fzf_locate ${{
+  res="$(locate home media | fzf -e -i --reverse --header='Jump to location')"
+  if [ -f "$res" ]; then
+    cmd="select"
+  elif [ -d "$res" ]; then
+    cmd="cd"
+  fi
+  lf -remote "send $id $cmd \"$res\""
+}}
+
+
+cmd show_info_exif ${{exiftool "$f" | less}}
+
+# Archive bindings
+cmd unarchive ${{
+  smart-extract.sh $fx
+}}
+
+cmd zip %{{
+  set -- $fx
+  last="$1"; for p in "$@"; do last="$p"; done
+  dir="$(dirname "$last")"
+  name="$(basename "$last")"
+  cd "$dir" || exit 1
+  out="$name.zip"; i=1
+  while [ -e "$out" ]; do out="$name-$i.zip"; i=$((i+1)); done
+  names=()
+  for p in "$@"; do names+=("$(basename "$p")"); done
+  zip -r "$out" "${names[@]}"
+}}
+
+cmd tar %{{
+  set -- $fx
+  last="$1"; for p in "$@"; do last="$p"; done
+  dir="$(dirname "$last")"
+  name="$(basename "$last")"
+  cd "$dir" || exit 1
+  out="$name.tar"; i=1
+  while [ -e "$out" ]; do out="$name-$i.tar"; i=$((i+1)); done
+  names=()
+  for p in "$@"; do names+=("$(basename "$p")"); done
+  tar cvf "$out" "${names[@]}"
+}}
+
+cmd targz %{{
+  set -- $fx
+  last="$1"; for p in "$@"; do last="$p"; done
+  dir="$(dirname "$last")"
+  name="$(basename "$last")"
+  cd "$dir" || exit 1
+  out="$name.tar.gz"; i=1
+  while [ -e "$out" ]; do out="$name-$i.tar.gz"; i=$((i+1)); done
+  names=()
+  for p in "$@"; do names+=("$(basename "$p")"); done
+  tar cvzf "$out" "${names[@]}"
+}}
+
+cmd tarbz2 %{{
+  set -- $fx
+  last="$1"; for p in "$@"; do last="$p"; done
+  dir="$(dirname "$last")"
+  name="$(basename "$last")"
+  cd "$dir" || exit 1
+  out="$name.tar.bz2"; i=1
+  while [ -e "$out" ]; do out="$name-$i.tar.bz2"; i=$((i+1)); done
+  names=()
+  for p in "$@"; do names+=("$(basename "$p")"); done
+  tar cjvf "$out" "${names[@]}"
+}}
+
+cmd clear_trash %trash-empty
+
+cmd restore_trash ${{
+  trash-restore
+}}
+
+cmd open_with %{{
+    "$@" $fx
+}}
+
+cmd image2pdf ${{
+    magick $fx "${f%.*}.pdf" 2>/dev/null
+}}
+
+cmd stripspace ${{
+    new_name="$(echo $f | tr ' ' -)"
+    mv "$f" $new_name
+}}
+
+cmd image_directory ${{
+    nohup nsxiv -t ./* &> /dev/null &
+}}
+
+cmd config-edit ${{
+    $EDITOR "$HOME/.config/lf/lfrc"
+}}
+
+cmd bulk-rename ${{
+    old="$(mktemp)"
+    new="$(mktemp)"
+    if [ -n "$fs" ]; then
+        # basename only ever takes one path (+ an optional strip-suffix as
+        # arg 2) -- `basename $fs` with an unquoted multi-file $fs silently
+        # treats the 2nd selected file as a suffix and drops the rest, so
+        # a 2+ file selection collapsed to just the first file's basename.
+        set -- $fs
+        fs="$(for p in "$@"; do basename "$p"; done)"
+    else
+        fs="$(ls)"
+    fi
+    printf '%s\n' "$fs" >"$old"
+    printf '%s\n' "$fs" >"$new"
+    $EDITOR "$new"
+    [ "$(wc -l < "$new")" -ne "$(wc -l < "$old")" ] && exit
+    paste "$old" "$new" | while IFS= read -r names; do
+        src="$(printf '%s' "$names" | cut -f1)"
+        dst="$(printf '%s' "$names" | cut -f2)"
+        if [ "$src" = "$dst" ] || [ -e "$dst" ]; then
+            continue
+        fi
+        mv -- "$src" "$dst"
+    done
+    rm -- "$old" "$new"
+    lf -remote "send $id unselect"
+}}
+
+# cmd bulk-rename ${{
+#     if [[ $fs != "" ]];then
+#         printf '%s\n' $fx!| vidir -
+#     else
+#         vidir
+#     fi
+# }}
+
+# Unmap the default binding
+map r
+
+map ra rename
+map rb bulk-rename
+
+# Rename with a completely different name. `rename` is modal-only --
+# invoking it via `push :rename<space>...` (the original approach here)
+# silently discards whatever text follows it on the command line and
+# reopens a fresh pre-filled prompt instead, no matter what's typed.
+# The only thing that reliably triggers the *real*, working modal is a
+# direct dispatch, same as how `ra` above is bound directly to `rename`
+# rather than routed through the command line. `lf -remote send rename`
+# does that same direct dispatch programmatically, then a Ctrl-U clears
+# the pre-filled base name (cursor sits right before the extension, same
+# place `ra` leaves it), leaving the extension intact and the cursor
+# ready for a fresh name -- confirmed live, both the dispatch and the
+# submitted rename actually work this way, unlike the old version.
+cmd rename_new_name ${{
+    lf -remote "send $id rename"
+    lf -remote "send $id push <c-u>"
+}}
+map rc rename_new_name
+
+# Edit the current filename
+# map ra ${{
+# 	# get 'basename' of the selection
+# 	filename="${f##*/}"
+# 	# quote it so we won't deal with quotes in the lf -remote command
+# 	filename="$(printf '%q' "$filename")"
+# 	filename="${filename// /<space>}"
+# 	lf -remote "send $id push :rename<space>$filename"
+# }}
+cmd link %{{
+    set -- $(cat ~/.local/share/lf/files)
+    mode="$1"
+    shift
+    if [ "$#" -lt 1 ]; then
+        lf -remote "send $id echo no files to link"
+        exit 0
+    fi
+    case "$mode" in
+        # symbolically copy mode is indicating a soft link
+        copy) ln -sr -t . -- "$@";;
+        # while a move mode is indicating a hard link
+        move) ln -t . -- "$@";;
+    esac
+    rm ~/.local/share/lf/files
+    lf -remote "send clear"
+}}
+map P :link
+
+
+cmd select-files ${{
+    { echo "$fs"; find -L "$(pwd)" -mindepth 1 -maxdepth 1 -type f; } |
+        if [ "$lf_hidden" = "false" ]; then
+          # remove any hidden files so you only select files you can see.
+          grep -v '/\.[^/]\+$'
+        else
+          cat
+        fi |
+        sed '/^$/d' | sort | uniq -u |
+        xargs -d '\n' -r -I{} lf -remote "send $id toggle {}"
+}}
+
+cmd select-dirs ${{
+    { echo "$fs"; find -L "$(pwd)" -mindepth 1 -maxdepth 1 -type d; } |
+        if [ "$lf_hidden" = "false" ]; then
+          grep -v '/\.[^/]\+$'
+        else
+          cat
+        fi |
+        sed '/^$/d' | sort | uniq -u |
+        xargs -d '\n' -r -I{} lf -remote "send $id toggle {}"
+}}
+
+cmd paste &{{
+    set -- $(cat ~/.local/share/lf/files)
+    mode="$1"
+    shift
+    case "$mode" in
+        copy)
+            rsync -av --ignore-existing --progress -- "$@" . |
+            stdbuf -i0 -o0 -e0 tr '\r' '\n' |
+            while IFS= read -r line; do
+                lf -remote "send $id echo $line"
+            done
+            ;;
+        move) mv -n -- "$@" .;;
+    esac
+    rm ~/.local/share/lf/files
+    lf -remote "send clear"
+}}
+
+cmd z %{{
+    result="$(zoxide query --exclude "$PWD" "$@" | sed 's/\\/\\\\/g;s/"/\\"/g')"
+    lf -remote "send $id cd \"$result\""
+}}
+
+cmd zi ${{
+    result="$(zoxide query -i | sed 's/\\/\\\\/g;s/"/\\"/g')"
+    lf -remote "send $id cd \"$result\""
+}}
+
+cmd on-cd &{{
+    zoxide add "$PWD"
+    source /usr/share/git/completion/git-prompt.sh
+    GIT_PS1_SHOWDIRTYSTATE=auto
+    GIT_PS1_SHOWSTASHSTATE=auto
+    GIT_PS1_SHOWUNTRACKEDFILES=auto
+    GIT_PS1_SHOWUPSTREAM=auto
+    GIT_PS1_COMPRESSSPARSESTATE=auto
+    git=$(__git_ps1 " [GIT BRANCH:> %s]") || true
+    fmt="\033[32;1m%u@%h\033[0m:\033[34;1m%w\033[0m\033[33;1m$git\033[0m"
+    lf -remote "send $id set promptfmt \"$fmt\""
+}}
+map Sf select-files
+map Sd select-dirs
+
+map d
+map dt trash
+map dd cut
+map dD delete
+map du folder_size
+map <delete> trash
+
+
+map y
+map yy copy
+map yLd copy_down
+map yp yank_path
+map yd yank_dir
+map yn yank_name
+map y. yank_name_without_extension
+
+
+map m
+map md push :mkdir<space>
+map mf push :mkfile<space>
+
+map c
+map ch chmod
+map cr stripspace
+map cd push :cd<space>
+map cke chmod_exec
+map cku chmod_unexec
+
+map u
+map uv unselect
+map uy clear
+
+map bg setwallpaper
+map bs selectwallpaper
+
+
+map e
+map ef fzf_jump
+map el fzf_locate
+map ei show_info_exif
+map ee $nvim -p $fx
+map eg image2pdf
+map ep image_directory
+map eP %nsxiv $f
+
+
+map az zip
+map at tar
+map ag targz
+map ab tarbz2
+map au unarchive
+map ap $mpv --no-video "$f"
+
+
+# Not under V -- that's lf's stock key for entering Visual mode, and it
+# fires immediately on its own rather than waiting for a longer chord, so
+# anything bound as V-prefixed would never actually be reachable.
+map xn ${{
+    ffmpeg -i "$f" -an -c copy "no_audio_$(basename $f)"
+}}
+
+map xa ${{
+    ffmpeg -i "$f" -vn -c copy "audio_$(basename $f)"
+}}
+
+map t
+map tr restore_trash
+map tc clear_trash
+map tg cd ~/.local/share/Trash/
+
+
+map sa :{{ set sortby atime;set reverse!; }}
+map sc :{{ set sortby ctime;set reverse!; }}
+map se :{{ set sortby ext;set reverse!; }}
+map sn :{{ set sortby natural;set reverse!; }}
+map ss :{{ set sortby size;set reverse!; }}
+map st :{{ set sortby time;set reverse!; }}
+
+map zA set info atime
+map zc set info ctime
+
+map o push :open_with<space>
+map . set hidden!
+
+#random
+map "'"
+map '"'
+map f
+
+# Both of these were previously two separate bare `%{{ }}` blocks at the
+# top level of this file, which is not valid lf startup syntax -- it's
+# silently never executed (confirmed live: neither ever ran). The actual
+# documented startup hook is the `on-init` special command name, executed
+# once after lf connects to its server. Merged into one definition since
+# two separate `cmd on-init` blocks would silently clobber each other,
+# same class of bug already fixed once in this file for on-cd.
+cmd on-init ${{
+    w=$(tput cols)
+    if [ $w -le 80 ]; then
+        lf -remote "send $id set ratios 1:2"
+    elif [ $w -le 160 ]; then
+        lf -remote "send $id set ratios 1:2:3"
+    else
+        lf -remote "send $id set ratios 1:2:3"
+    fi
+
+    # Cache the terminal's pixel-per-cell ratio once at startup, while lf
+    # is still the foreground process (safe to query the terminal here).
+    # The previewer runs backgrounded and can't safely read a response
+    # back from the terminal -- see lf/preview's image() for how this
+    # cache is used to avoid that read entirely via `icat --use-window-size`.
+    case "$TERM" in
+        *kitty*)
+            px="$(kitty +kitten icat --print-window-size 2>/dev/null)"
+            if [ -n "$px" ]; then
+                mkdir -p "$HOME/.cache/lf"
+                printf '%s %s %s\n' "$(tput cols)" "$(tput lines)" "$px" \
+                    > "$HOME/.cache/lf/kitty_cellpx"
+            fi
+            ;;
+    esac
+}}
+
+# Clear any lingering kitty image on quit -- the previewer draws images
+# directly to the terminal, out of band from lf's own rendering, so without
+# this the last preview stays painted on the screen after lf exits. Use the
+# raw delete-all escape rather than `icat --clear` (which queries the
+# terminal and can hang), matching lf/preview and lf/cleaner.
+cmd on-quit ${{
+    case "$TERM" in
+        *kitty*) printf '\033_Ga=d,d=A\033\\' >/dev/tty 2>/dev/null ;;
+    esac
+}}

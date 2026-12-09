@@ -1,0 +1,11 @@
+text/plain; $EDITOR %s ;
+text/html; w3m %s ; nametemplate=%s.html;
+#text/html; lynx -assume_charset=%{charset} -display_charset=utf-8 -dump %s; nametemplate=%s.html; copiousoutput;
+image/*; nsxiv %s ;
+video/*; setsid mpv --quiet %s &; copiousoutput;
+audio/*; mpv %s ;
+application/pdf; zathura %s ;
+application/pgp-encrypted; gpg -d '%s'; copiousoutput;
+application/pgp-keys; gpg --import '%s'; copiousoutput;
+application/vnd.openxmlformats-officedocument.spreadsheetml.sheet; xlsx2csv '%s' | column -t -s , | less -S;
+application/vnd.openxmlformats-officedocument.wordprocessingml.document; pandoc -f docx -t markdown --wrap=preserve '%s' | mdcat | less -r ;

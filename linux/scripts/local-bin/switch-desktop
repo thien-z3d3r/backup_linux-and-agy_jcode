@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Helper to switch default desktop between Hyprland and River
+CHOICE="${1:-hyprland}"
+ZPROFILE="$HOME/.dotfiles/.home/.zprofile"
+
+case "$CHOICE" in
+    hyprland|hypr)
+        sed -i 's/exec dbus-run-session river.*/exec Hyprland > \/tmp\/hyprland-$(date +%s).log 2>\&1/' "$ZPROFILE"
+        sed -i 's/export XDG_CURRENT_DESKTOP=.*/export XDG_CURRENT_DESKTOP=Hyprland/' "$ZPROFILE"
+        sed -i 's/export XDG_SESSION_DESKTOP=.*/export XDG_SESSION_DESKTOP=Hyprland/' "$ZPROFILE"
+        echo "Default desktop set to Hyprland."
+        ;;
+    river)
+        sed -i 's/exec Hyprland.*/exec dbus-run-session river -log-level debug > \/tmp\/river-$(date +%s).log 2>\&1/' "$ZPROFILE"
+        sed -i 's/export XDG_CURRENT_DESKTOP=.*/export XDG_CURRENT_DESKTOP=river/' "$ZPROFILE"
+        sed -i 's/export XDG_SESSION_DESKTOP=.*/export XDG_SESSION_DESKTOP=river/' "$ZPROFILE"
+        echo "Default desktop set to River."
+        ;;
+    *)
+        echo "Usage: switch-desktop [hyprland|river]"
+        exit 1
+        ;;
+esac

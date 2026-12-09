@@ -1,0 +1,179 @@
+#################################################################################################
+## ALIASES ###
+#    _    _     ___    _    ____  _____ ____
+#   / \  | |   |_ _|  / \  / ___|| ____/ ___|
+#  / _ \ | |    | |  / _ \ \___ \|  _| \___ \
+# / ___ \| |___ | | / ___ \ ___) | |___ ___) |
+#/_/   \_\_____|___/_/   \_\____/|_____|____/
+#################################################################################################
+
+alias pa='sudo pacman'
+alias vim='nvim'
+
+# root privileges
+alias doas="doas --"
+
+# Trash
+alias trp='trash-put'
+alias tre='trash-empty'
+alias trl='trash-list'
+alias trr='trash-restore'
+alias trm='trash-rm'
+# navigation
+alias b='cd -'
+alias gv.='cd ~/Videos'
+alias gC.='cd ~/etc/Coding'
+alias gb.='cd ~/bin'
+alias gd.='cd ~/Documents'
+alias gD.='cd ~/Downloads'
+alias gp.='cd ~/Pictures'
+alias gc.='cd ~/.config'
+alias gl.='cd ~/.local'
+alias grep='grep --color=auto'
+alias ls='ls --color=auto'
+alias ..='cd ..'
+alias ...='cd ../..'
+alias .3='cd ../../..'
+alias .4='cd ../../..'
+alias .5='cd ../../../..'
+alias .6='cd ../../../../..'
+
+
+# pacman and yay
+alias pacsyu='sudo pacman -Syyu'
+alias yaysua="yay -Sua --noconfirm"
+alias yaysyu="yay -Syu --noconfirm"
+alias unlock="sudo rm /var/lib/pacman/db.lck"
+#remove oprpahned packaes
+alias cleanup='sudo pacman -Rns $(pacman -Qtdq)'
+
+# get fastest mirrors
+alias mirror="sudo reflector --verbose --latest 200 --sort rate --save /etc/pacman.d/mirrorlist"
+alias mirrord="sudo reflector --latest 50 --number 20 --sort delay --save /etc/pacman.d/mirrorlist"
+alias mirrors="sudo reflector --latest 50 --number 20 --sort score --save /etc/pacman.d/mirrorlist"
+alias mirrora="sudo reflector --latest 50 --number 20 --sort age --save /etc/pacman.d/mirrorlist"
+
+# Changing "ls" to "eza" (exa was discontinued in 2023; eza is the maintained fork)
+alias exa='eza -al --color=always --group-directories-first --icons=auto'
+alias eza='eza -al --color=always --group-directories-first --icons=auto'
+alias la='eza -a --color=always --group-directories-first --icons=auto'
+alias ll='eza -l --color=always --group-directories-first --icons=auto'
+alias lt='eza -aT --color=always --group-directories-first --icons=auto'
+alias l.='eza -a | egrep "^\."'
+
+#rsync
+alias rsync='rsync --progress'
+alias pbcpy='xclip -selection clipboard'
+alias pbpte='xclip -selection clipboard -o'
+
+# Colorize grep output (good for log files)
+alias grep='grep --color=auto'
+alias egrep='egrep --color=auto'
+alias fgrep='fgrep --color=auto'
+
+# adding flags
+alias cp="cp -iv"
+alias rm='rm -iv'
+alias df='df -h'
+#alias free='free -m
+alias history='history | fzf --border rounded --tac'
+
+# shutdown or reboot
+alias sn="shutdown now"
+alias rn="reboot"
+
+# Merge Xresources
+alias merge='xrdb -merge ~/.Xresources'
+
+# get error messages from journalctl
+alias jctl="journalctl -p 3 -xb"
+
+# yt-dlp
+alias yta-aac="yt-dlp --extract-audio --audio-format aac "
+alias yta-best="yt-dlp --extract-audio --audio-format best "
+alias yta-flac="yt-dlp --extract-audio --audio-format flac "
+alias yta-m4a="yt-dlp --extract-audio --audio-format m4a "
+alias yta-mp3="yt-dlp --extract-audio --audio-format mp3 "
+alias yta-opus="yt-dlp --extract-audio --audio-format opus "
+alias yta-vorbis="yt-dlp --extract-audio --audio-format vorbis "
+alias yta-wav="yt-dlp --extract-audio --audio-format wav "
+alias ytv-best="yt-dlp -f bestvideo+bestaudio "
+
+#apps
+alias r="ranger"
+alias r.=". ranger"
+alias mp="ncmpcpp"
+alias cd="cd"
+
+#git aliases
+alias g='git'
+alias gst='git status'
+alias gc='git commit'
+alias ga='git add'
+alias gpl='git pull'
+alias gpom='git pull origin master'
+alias gpu='git push'
+alias gpuom='git push origin master'
+alias gd='git diff'
+alias gch='git checkout'
+alias gnb='git checkout -b'
+alias gac='git add . && git commit'
+alias gas='git add . && git status'
+alias grs='git restore --staged .'
+alias gre='git restore'
+alias gr='git remote'
+alias gcl='git clone'
+alias glg="git log --graph --abbrev-commit --decorate --format=format:'%C(bold green)%h%C(reset) - %C(bold cyan)%aD%C(reset) %C(bold yellow)(%ar)%C(reset)%C(auto)%d%C(reset)%n''          %C(white)%s%C(reset) %C(dim white)- %an%C(reset)' --all"
+alias gt='git ls-tree -r master --name-only'
+alias grm='git remote'
+alias gb='git branch'
+alias gm='git merge'
+alias gf='git fetch'
+
+#aliases
+alias v='nvim'
+
+#alias
+alias m='mpv'
+alias trs='transmission-rss'
+alias trc='transmission-remote'
+alias xup='xrdb .Xresources'
+alias nb='newsboat'
+alias sc='source $HOME/.bashrc'
+alias sp='source $HOME/.bash_profile'
+alias zc='source $HOME/.config/zsh/.zshrc'
+alias zp='source $HOME/.zprofile'
+
+alias surfraw='surfraw -browser=$BROWSER'
+
+#Custom Configs
+alias cfg-mimelists="$EDITOR $HOME/.config/mimeapps.list"
+alias cfg-rnconf="$EDITOR  $HOME/.config/ranger/rc.conf"
+alias cfg-rifleconf="$EDITOR  $HOME/.config/ranger/rifle.conf"
+alias cfg-urlportal="$EDITOR $HOME/bin/bash_scripts/web/urlportal.sh"
+alias cfg-muttrc="$EDITOR $HOME/.mutt/muttrc"
+alias cfg-starship="$EDITOR $HOME/.config/starship.toml"
+alias cfg-zshrc="$EDITOR $HOME/.config/zsh/.zshrc"
+alias cfg-bashrc="$EDITOR $HOME/.bashrc"
+alias cfg-bashprofile="$EDITOR $HOME/.bash_profile"
+alias cfg-w3m="$EDITOR $HOME/.w3m/config"
+alias cfg-w3m-keymap="$EDITOR $HOME/.w3m/keymap"
+alias cfg-w3m-mailcap="$EDITOR $HOME/.w3m/mailcap"
+alias cfg-w3m-urimethodmap="$EDITOR $HOME/.w3m/urimethodmap"
+alias cfg-mpvconf="$EDITOR $HOME/.config/mpv/mpv.conf"
+alias cfg-profile="$EDITOR $HOME/.profile"
+alias cfg-alias="$EDITOR $HOME/.aliases/aliases"
+alias cfg-functions="$EDITOR $HOME/.aliases/functions"
+alias cfg-polybar="$EDITOR $HOME/.config/polybar/config"
+alias cfg-picom="$EDITOR $HOME/.config/picom.conf"
+alias cfg-transmission="$EDITOR $HOME/.config/transmission-daemon/settings.json"
+alias cfg-dunst="$EDITOR $HOME/.config/dunst/dunstrc"
+alias cfg-ytfzf="$EDITOR $HOME/.config/ytfzf/conf.sh"
+alias cfg-mpv="$EDITOR $HOME/.config/mpv/mpv.conf"
+alias cfg-rofi="$EDITOR $HOME/.config/rofi/config"
+alias cfg-surfraw="$EDITOR $HOME/.config/surfraw/conf"
+
+alias usbmount="sudo mount -o gid=users,fmask=111,dmask=000"
+alias song="$HOME/etc/linuxConfig/dotfiles_v2/ncmpcpp/notification"
+alias pip-upgrade="pip freeze --user | cut -d'=' -f1 | xargs -n1 pip install -U"
+alias lf='YAZI_FILE_ONE=file yazi'

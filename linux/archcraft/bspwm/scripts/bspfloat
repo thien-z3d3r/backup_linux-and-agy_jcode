@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+
+## Copyright (C) 2020-2026 Aditya Shakya <adi1090x@gmail.com>
+
+## All windows are floating on desktop 8 of each monitor (checked dynamically for hotplug)
+bspc subscribe node_add | while read -r _ _ desk_id _ wid; do
+	for mon in $(bspc query -M --names 2>/dev/null); do
+		if [[ "$(bspc query -D -d "${mon}:^8" 2>/dev/null)" == "$desk_id" ]]; then
+			bspc node "$wid" -t floating
+			break
+		fi
+	done
+done

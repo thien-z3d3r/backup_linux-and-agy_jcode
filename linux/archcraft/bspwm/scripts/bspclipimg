@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Copy a PNG image from stdin to the X11 clipboard and serve it until ownership changes."""
+
+import os
+import sys
+
+
+def main() -> int:
+    data = sys.stdin.buffer.read()
+    if not data:
+        return 1
+
+    r_fd, w_fd = os.pipe()
+    pid = os.fork()
+    if pid > 0:
+        os.close(w_fd)
+        status = os.read(r_fd, 1)
+        os.close(r_fd)
+        return 0 if status == b"1" else 1
+
+    os.close(r_fd)
+    os.setsid()
+
+    devnull = os.open(os.devnull, os.O_RDWR)
+    for fd in (0, 1, 2):
+        os.dup2(devnull, fd)
+    if devnull > 2:
+        os.close(devnull)
+
+    try:
+        import gi
+
+        gi.require_version("Gtk", "3.0")
+        gi.require_version("Gdk", "3.0")
+        gi.require_version("GdkPixbuf", "2.0")
+        from gi.repository import Gdk, GdkPixbuf, Gtk
+
+        loader = GdkPixbuf.PixbufLoader.new_with_type("png")
+        loader.write(data)
+        loader.close()
+        pixbuf = loader.get_pixbuf()
+        if pixbuf is None:
+            os.write(w_fd, b"0")
+            os.close(w_fd)
+            return 1
+
+        clipboard = Gtk.Clipboard.get(Gdk.SELECTION_CLIPBOARD)
+        clipboard.set_image(pixbuf)
+
+        seen_own = [False]
+
+        def on_owner_change(_cb, _event):
+            if not seen_own[0]:
+                seen_own[0] = True
+            else:
+                Gtk.main_quit()
+
+        clipboard.connect("owner-change", on_owner_change)
+
+        while Gtk.events_pending():
+            Gtk.main_iteration()
+
+        os.write(w_fd, b"1")
+        os.close(w_fd)
+
+        Gtk.main()
+        return 0
+    except Exception:
+        try:
+            os.write(w_fd, b"0")
+            os.close(w_fd)
+        except OSError:
+            pass
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

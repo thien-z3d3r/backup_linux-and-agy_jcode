@@ -1,0 +1,146 @@
+#!/usr/bin/env bash
+
+## Copyright (C) 2020-2026 Aditya Shakya <adi1090x@gmail.com>
+
+DIR="$HOME/.config/bspwm"
+STYLE="default"
+RASI="$DIR/themes/$STYLE/rofi/screenshot.rasi"
+
+if [[ -d /usr/share/archcraft/icons/dunst ]]; then
+	iDIR='/usr/share/archcraft/icons/dunst'
+else
+	iDIR="$HOME/.local/share/icons/archcraft/dunst"
+fi
+
+prompt='Screenshot'
+mesg="Directory :: $(xdg-user-dir PICTURES)/Screenshots"
+
+layout=$(grep 'USE_ICON' "${RASI}" | cut -d'=' -f2)
+if [[ "$layout" == 'NO' ]]; then
+	option_1=$'\ue9a2'" Capture Desktop"
+	option_2=$'\ue952'" Capture Area"
+	option_3=$'\ue988'" Capture Window"
+	option_4=$'\uea0d'" Capture in 5s"
+	option_5=$'\ue939'" Capture in 10s"
+else
+	option_1=$'\ue9a2'
+	option_2=$'\ue952'
+	option_3=$'\ue988'
+	option_4=$'\uea0d'
+	option_5=$'\ue939'
+fi
+
+rofi_cmd() {
+	rofi -dmenu \
+		-p "$prompt" \
+		-mesg "$mesg" \
+		-markup-rows \
+		-theme "${RASI}"
+}
+
+run_rofi() {
+	echo -e "$option_1\n$option_2\n$option_3\n$option_4\n$option_5" | rofi_cmd
+}
+
+time=$(date +%Y-%m-%d-%H-%M-%S)
+geometry=$(xrandr | grep 'current' | head -n1 | cut -d',' -f2 | tr -d '[:blank:],current')
+dir="$(xdg-user-dir PICTURES)/Screenshots"
+file="Screenshot_${time}_${geometry}.png"
+border='0.506,0.631,0.757'
+
+if [[ ! -d "$dir" ]]; then
+	mkdir -p "$dir"
+fi
+
+notify_view() {
+	notify_cmd_shot="dunstify -u low -h string:x-dunst-stack-tag:obscreenshot -i $iDIR/picture.png"
+	if command -v xclip >/dev/null 2>&1; then
+		${notify_cmd_shot} "Copied to clipboard."
+	fi
+	paplay /usr/share/sounds/freedesktop/stereo/screen-capture.oga &>/dev/null &
+	if command -v viewnior >/dev/null 2>&1; then
+		viewnior "${dir}/$file"
+	elif command -v feh >/dev/null 2>&1; then
+		feh "${dir}/$file"
+	fi
+	if [[ -e "$dir/$file" ]]; then
+		${notify_cmd_shot} "Screenshot Saved."
+	else
+		${notify_cmd_shot} "Screenshot Deleted."
+	fi
+}
+
+copy_shot () {
+	if command -v xclip >/dev/null 2>&1; then
+		tee "$file" | xclip -selection clipboard -t image/png
+	else
+		cat > "$file"
+	fi
+}
+
+countdown () {
+	for sec in $(seq "$1" -1 1); do
+		dunstify -t 1000 -h string:x-dunst-stack-tag:screenshottimer -i "$iDIR/timer.png" "Taking shot in : $sec"
+		sleep 1
+	done
+}
+
+shotnow () {
+	cd "${dir}" && sleep 0.5 && maim -u -f png | copy_shot
+	notify_view
+}
+
+shot5 () {
+	countdown '5'
+	sleep 1 && cd "${dir}" && maim -u -f png | copy_shot
+	notify_view
+}
+
+shot10 () {
+	countdown '10'
+	sleep 1 && cd "${dir}" && maim -u -f png | copy_shot
+	notify_view
+}
+
+shotwin () {
+	cd "${dir}" && maim -u -f png -i "$(xdotool getactivewindow)" | copy_shot
+	notify_view
+}
+
+shotarea () {
+	cd "${dir}" && maim -u -f png -s -b 2 -c "${border},0.25" -l | copy_shot
+	notify_view
+}
+
+run_cmd() {
+	if [[ "$1" == '--opt1' ]]; then
+		shotnow
+	elif [[ "$1" == '--opt2' ]]; then
+		shotarea
+	elif [[ "$1" == '--opt3' ]]; then
+		shotwin
+	elif [[ "$1" == '--opt4' ]]; then
+		shot5
+	elif [[ "$1" == '--opt5' ]]; then
+		shot10
+	fi
+}
+
+chosen="$(run_rofi)"
+case ${chosen} in
+    $option_1)
+		run_cmd --opt1
+        ;;
+    $option_2)
+		run_cmd --opt2
+        ;;
+    $option_3)
+		run_cmd --opt3
+        ;;
+    $option_4)
+		run_cmd --opt4
+        ;;
+    $option_5)
+		run_cmd --opt5
+        ;;
+esac

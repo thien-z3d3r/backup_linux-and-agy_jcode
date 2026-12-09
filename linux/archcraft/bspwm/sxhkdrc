@@ -1,0 +1,315 @@
+## Copyright (C) 2020-2026 Aditya Shakya <adi1090x@gmail.com>
+##
+## Keybindings config for Archcraft's BSPWM (adapted to user's old keybinds)
+
+##---------- Terminals & Applications ----------##
+
+# Terminal (alacritty)
+super + Return
+	bspterm
+
+# Terminal (floating)
+super + {shift + Return,shift + t}
+	bspterm --float
+
+# Terminal (fullscreen)
+super + alt + Return
+	bspterm --full
+
+# Terminal with tmux
+super + t
+	bspterm -e tmux
+
+# Terminal (kitty)
+ctrl + alt + t
+	bspkitty
+
+# File manager (nemo ~/Downloads / thunar)
+super + e
+	nemo ~/Downloads
+
+super + shift + e
+	thunar
+
+# Browser (firefox / private)
+super + w
+	firefox
+
+super + shift + w
+	firefox --private-window
+
+# Discord
+super + shift + d
+	discord --ignore-gpu-blocklist --disable-features=UseOzonePlatform --enable-features=VaapiVideoDecoder --use-gl=desktop --enable-gpu-rasterization --enable-zero-copy
+
+# YouTube selector
+super + y
+	sh -c 'if [ -x "$HOME/bin/bash_scripts/media/ytfzf" ]; then exec "$HOME/bin/bash_scripts/media/ytfzf" -D; elif [ -x "$HOME/.config/river/scripts/yt" ]; then exec "$HOME/.config/river/scripts/yt"; fi'
+
+# System monitor (btop)
+super + Escape
+	sh -c 'pkill -x btop || exec bspterm -t btop -e btop'
+
+# Terminal Apps (nvim, ranger, htop)
+ctrl + alt + {v,r,h}
+	alacritty --config-file ~/.config/bspwm/alacritty/alacritty.toml -e {nvim,ranger,htop}
+
+# Music player (ncmpcpp)
+ctrl + alt + m
+	bspmusic
+
+##---------- Rofi Launchers & Menus ----------##
+
+# App Launcher
+super + {c,space}
+	sh -c 'pkill -x rofi || exec rofi_launcher'
+
+alt + F1
+	rofi_launcher
+
+# Command Runner
+super + shift + c
+	sh -c 'pkill -x rofi || exec rofi_runner'
+
+alt + F2
+	rofi_runner
+
+# Power / Logout Menu
+super + p
+	rofi_powermenu
+
+# Network Menu
+super + n
+	network_menu
+
+# Clipboard History
+{alt + space,super + v}
+	CM_LAUNCHER=rofi clipmenu
+
+# Emoji Picker
+super + period
+	rofi_emoji
+
+# Keybinds Cheat Sheet
+super + {slash,question}
+	rofi_keybinds
+
+# Archcraft Menus (Themes, Bluetooth, AsRoot, Screenshot, Music, Windows, ColorPicker)
+super + alt + t
+	rofi_themes
+
+super + shift + b
+	rofi_bluetooth
+
+super + r
+	rofi_asroot
+
+super + s
+	rofi_screenshot
+
+super + alt + m
+	rofi_music
+
+super + alt + w
+	rofi_windows
+
+super + alt + c
+	bspcolorpicker
+
+##---------- System & Hardware Controls ----------##
+
+# Toggle Polybar
+super + b
+	polybar-msg cmd toggle
+
+# Turn Off Display (DPMS)
+super + BackSpace
+	sh -c 'sleep 0.5 && xset dpms force off'
+
+# Lockscreen
+{super + shift + l,ctrl + alt + l}
+	sh -c 'command -v betterlockscreen >/dev/null && exec betterlockscreen --lock || exec slock'
+
+# OCR region to clipboard
+super + ctrl + o
+	sh -c 'pkill -x slop || (maim -s /tmp/tesseract_temp.png && tesseract /tmp/tesseract_temp.png /tmp/tesseract_temp_output -l eng && xsel -b < /tmp/tesseract_temp_output.txt && dunstify -u low "Tesseract" "Copied OCR text to clipboard")'
+
+# Screenshots (Print = area save, Super+Shift+S = area copy, Super+Print = full)
+Print
+	bspscreenshot --area
+
+super + shift + s
+	bspscreenshot --area-copy
+
+super + Print
+	bspscreenshot --now
+
+alt + Print
+	bspscreenshot --in5
+
+shift + Print
+	bspscreenshot --in10
+
+ctrl + Print
+	bspscreenshot --win
+
+# Brightness control
+XF86MonBrightness{Up,Down}
+	bspbrightness{ --inc, --dec}
+
+shift + F2
+	sh -c 'brightnessctl set 2 >/dev/null && dunstify -u low -h string:x-dunst-stack-tag:obbacklight "Brightness : min"'
+
+shift + F3
+	sh -c 'brightnessctl set 100% >/dev/null && dunstify -u low -h string:x-dunst-stack-tag:obbacklight "Brightness : 100%"'
+
+# Speaker & Mic Volume control
+XF86Audio{RaiseVolume,LowerVolume}
+	bspvolume{ --inc, --dec}
+
+XF86Audio{Mute,MicMute}
+	bspvolume{ --toggle, --toggle-mic}
+
+shift + F7
+	sh -c 'pactl set-sink-volume @DEFAULT_SINK@ 5% && dunstify -u low -h string:x-dunst-stack-tag:obvolume "Volume : 5%"'
+
+shift + F8
+	sh -c 'pactl set-sink-volume @DEFAULT_SINK@ 100% && dunstify -u low -h string:x-dunst-stack-tag:obvolume "Volume : 100%"'
+
+# Music control
+XF86Audio{Next,Prev,Play,Stop}
+	sh -c 'if command -v mpc >/dev/null 2>&1 && mpc status >/dev/null 2>&1; then case "$1" in next) mpc next;; prev) mpc prev;; toggle) mpc toggle;; stop) mpc stop;; esac; elif command -v playerctl >/dev/null 2>&1; then case "$1" in next) playerctl next;; prev) playerctl previous;; toggle) playerctl play-pause;; stop) playerctl stop;; esac; fi' _ {next,prev,toggle,stop}
+
+# Touchpad toggle
+XF86Touchpad{Toggle,On,Off}
+	bsptouchpad{ --toggle, --on, --off}
+
+##---------- Bspwm Window & Workspace Management ----------##
+
+# Close / Kill window
+super + q
+	bspc node -c
+
+super + ctrl + q
+	bspc node -k
+
+ctrl + alt + Escape
+	xkill
+
+# Quit / Shutdown / Reload bspwm & sxhkd
+super + shift + q
+	bspc quit
+
+super + alt + q
+	systemctl poweroff
+
+super + shift + r
+	sh -c 'bspc wm -r && dunstify -u low "bspwm" "Config reloaded"'
+
+super + shift + x
+	sh -c 'pkill -USR1 -x sxhkd && dunstify -u low "sxhkd" "Config reloaded"'
+
+ctrl + shift + {q,r}
+	bspc {quit,wm -r}
+
+# Window states (Floating, Fullscreen, Pseudo-tiled, Sticky, Hide)
+super + f
+	bspc node -t '~floating'
+
+super + {m,shift + f}
+	bspc node -t '~fullscreen'
+
+super + shift + space
+	bspc node -t '~pseudo_tiled'
+
+super + x
+	bspc node -g sticky
+
+super + shift + h
+	bspwinmask
+
+# Stack navigation & swapping (DWM / River / Hyprland style)
+super + {j,k}
+	bspc node -f {next.local,prev.local}
+
+super + shift + {j,k}
+	bspc node -s {next.local,prev.local}
+
+super + {_,shift + }Tab
+	bspc node -f {next.local,prev.local}
+
+alt + {Tab,grave}
+	bspc {node,desktop} -f last
+
+super + grave
+	bspc desktop -f last
+
+# Split ratio resize (Super + H / L)
+super + {h,l}
+	bspc node @parent -r {-0.05,+0.05}
+
+# Directional focus & swap
+super + {_,shift + }{Left,Down,Up,Right}
+	bspc node -{f,s} {west,south,north,east}
+
+super + alt + {h,j,k,l}
+	bspc node -s {west,south,north,east}
+
+# Resize windows (Super + Ctrl + hjkl / Arrows)
+super + ctrl + {h,j,k,l}
+	bspc node -z {left -20 0,bottom 0 20,top 0 -20,right 20 0}
+
+super + ctrl + {Left,Down,Up,Right}
+	bspc node -z {left -20 0,bottom 0 20,top 0 -20,right 20 0}
+
+super + alt + shift + {h,j,k,l}
+	bspc node -z {right -20 0,top 0 20,bottom 0 -20,left 20 0}
+
+# Move floating windows
+super + alt + {Left,Down,Up,Right}
+	bspc node -v {-20 0,0 20,0 -20,20 0}
+
+# Multi-monitor navigation (Super + O / Super + Shift + O)
+super + o
+	bspc monitor -f next
+
+super + shift + o
+	bspc node -m next --follow
+
+# Switch workspace or move window (Super+1..8 switch, Alt+1..8 move+follow, Super+Shift+1..8 move silent)
+super + {1-8}
+	bspc desktop -f 'focused:^{1-8}'
+
+alt + {1-8}
+	bspc node -d 'focused:^{1-8}' --follow
+
+super + shift + {1-8}
+	bspc node -d 'focused:^{1-8}'
+
+# Switch / move workspace directionally
+ctrl + alt + {Left,Right}
+	bspc desktop -f {prev.local,next.local}
+
+super + ctrl + shift + {Left,Right}
+	bspc node -d {prev,next} --follow
+
+# Preselect ratio & cancel
+super + ctrl + {1-9}
+	bspc node -o 0.{1-9}
+
+super + ctrl + space
+	bspc node -p cancel
+
+##---------- jcode Launch Hotkeys ----------##
+
+# jcode: openeq
+super + semicolon
+	'$HOME/.jcode/hotkey/launch_jcode_0_cmd_semicolon.sh'
+
+# jcode: home
+super + apostrophe
+	'$HOME/.jcode/hotkey/launch_jcode_1_cmd_quote.sh'
+
+# jcode: self-dev
+super + shift + apostrophe
+	'$HOME/.jcode/hotkey/launch_jcode_2_cmd_shift_quote.sh'

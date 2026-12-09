@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+
+## Copyright (C) 2020-2026 Aditya Shakya <adi1090x@gmail.com>
+##
+## Run ncmpcpp with alternate config
+
+DIR="$HOME/.config/bspwm"
+CONFIG="$DIR/alacritty/alacritty.toml"
+
+if [[ -x "$HOME/.ncmpcpp/scripts/ncmpcpp-art" ]]; then
+	alacritty --class 'Music,Music' --config-file "$CONFIG" \
+		-o window.dimensions.columns=105 window.dimensions.lines=22 \
+		-e "$HOME/.ncmpcpp/scripts/ncmpcpp-art"
+elif command -v ncmpcpp >/dev/null 2>&1; then
+	alacritty --class 'Music,Music' --config-file "$CONFIG" \
+		-o window.dimensions.columns=105 window.dimensions.lines=22 \
+		-e ncmpcpp
+else
+	dunstify -u low -h string:x-dunst-stack-tag:obmusic "ncmpcpp is not installed."
+fi

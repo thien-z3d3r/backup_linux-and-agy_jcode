@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+#
+# Helper script to retrieve Waydroid Android ID for Google Play Certification
+#
+
+set -e
+
+echo "=== Waydroid Google Play Certification Helper ==="
+echo ""
+
+if ! systemctl is-active --quiet waydroid-container.service; then
+    echo "Starting waydroid-container service..."
+    sudo systemctl start waydroid-container.service
+    sleep 2
+fi
+
+SCRIPT_DIR="$HOME/.local/share/waydroid_script"
+
+echo "Querying Android GSF ID..."
+ID=""
+
+# Try via waydroid_script
+if [ -d "$SCRIPT_DIR" ]; then
+    ID_OUTPUT=$(sudo "$SCRIPT_DIR/venv/bin/python3" "$SCRIPT_DIR/main.py" certified 2>/dev/null || true)
+    ID=$(echo "$ID_OUTPUT" | grep -oE '[0-9]{16,21}' | head -n 1 || true)
+fi
+
+# Fallback via direct sqlite query inside Android container
+if [ -z "$ID" ]; then
+    SQL_OUT=$(sudo waydroid shell 'sqlite3 /data/data/com.google.android.gsf/databases/gservices.db "select * from main where name = \"android_id\";"' 2>/dev/null || true)
+    ID=$(echo "$SQL_OUT" | awk -F'|' '{print $2}' | tr -d '[:space:]' || true)
+fi
+
+if [ -z "$ID" ]; then
+    echo "Could not automatically retrieve the Android ID yet."
+    echo "Make sure Waydroid has booted at least once and you have opened Google Play Store or Google Services."
+    echo ""
+    echo "Try launching Waydroid ('waydroid-launcher'), waiting 30 seconds, then running this script again."
+    exit 1
+fi
+
+echo "=================================================="
+echo "Your Waydroid Android ID is: $ID"
+echo "=================================================="
+echo ""
+
+# Copy to clipboard if tool available
+if command -v wl-copy &>/dev/null; then
+    echo "$ID" | wl-copy
+    echo "-> Android ID copied to Wayland clipboard (wl-copy)!"
+elif command -v xclip &>/dev/null; then
+    echo "$ID" | xclip -selection clipboard
+    echo "-> Android ID copied to X11 clipboard (xclip)!"
+fi
+
+echo ""
+echo "Next steps to certify Google Play Store:"
+echo "1. Visit Google's Device Registration page: https://www.google.com/android/uncertified"
+echo "2. Paste the Android ID: $ID"
+echo "3. Click 'Register'"
+echo "4. Wait 5-15 minutes for Google's servers to sync."
+echo "5. Restart Waydroid: waydroid-launcher --kill"
+echo "6. Open Google Play Store and sign in!"
+echo ""
+
+if command -v xdg-open &>/dev/null; then
+    read -rp "Open https://www.google.com/android/uncertified in browser now? [y/N] " open_browser
+    if [[ "$open_browser" =~ ^[Yy]$ ]]; then
+        xdg-open "https://www.google.com/android/uncertified" 2>/dev/null &
+    fi
+fi

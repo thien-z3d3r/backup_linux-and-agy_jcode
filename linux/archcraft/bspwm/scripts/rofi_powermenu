@@ -1,0 +1,132 @@
+#!/usr/bin/env bash
+
+## Copyright (C) 2020-2026 Aditya Shakya <adi1090x@gmail.com>
+
+DIR="$HOME/.config/bspwm"
+STYLE="default"
+RASI="$DIR/themes/$STYLE/rofi/powermenu.rasi"
+CNFR="$DIR/themes/$STYLE/rofi/confirm.rasi"
+
+prompt="$(hostname) (${DESKTOP_SESSION:-bspwm})"
+mesg="Uptime : $(uptime -p | sed -e 's/up //g')"
+
+layout=$(grep 'USE_ICON' "${RASI}" | cut -d'=' -f2)
+if [[ "$layout" == 'NO' ]]; then
+	option_1=$'\ue98f'" Lock"
+	option_2=$'\ue991'" Logout"
+	option_3=$'\ue9a3'" Suspend"
+	option_4=$'\ue9af'" Hibernate"
+	option_5=$'\ue9c4'" Reboot"
+	option_6=$'\ue9c0'" Shutdown"
+else
+	option_1=$'\ue98f'
+	option_2=$'\ue991'
+	option_3=$'\ue9a3'
+	option_4=$'\ue9af'
+	option_5=$'\ue9c4'
+	option_6=$'\ue9c0'
+fi
+cnflayout=$(grep 'USE_ICON' "${CNFR}" | cut -d'=' -f2)
+if [[ "$cnflayout" == 'NO' ]]; then
+	yes=$'\ue92c'" Yes"
+	no=$'\uea12'" No"
+else
+	yes=$'\ue92c'
+	no=$'\uea12'
+fi
+
+rofi_cmd() {
+	rofi -dmenu \
+		-p "$prompt" \
+		-mesg "$mesg" \
+		-markup-rows \
+		-theme "${RASI}"
+}
+
+run_rofi() {
+	echo -e "$option_1\n$option_2\n$option_3\n$option_4\n$option_5\n$option_6" | rofi_cmd
+}
+
+confirm_cmd() {
+	rofi -dmenu \
+		-p 'Confirmation' \
+		-mesg 'Are you Sure?' \
+		-selected-row 1 \
+		-no-click-to-exit \
+		-theme "${CNFR}"
+}
+
+confirm_exit() {
+	echo -e "$yes\n$no" | confirm_cmd
+}
+
+confirm_run () {
+	selected="$(confirm_exit)"
+	if [[ "$selected" == "$yes" ]]; then
+		for cmd in "$@"; do
+			eval "$cmd"
+		done
+	else
+		exit
+	fi
+}
+
+lock_screen() {
+	if command -v betterlockscreen >/dev/null 2>&1; then
+		betterlockscreen --lock
+	elif command -v slock >/dev/null 2>&1; then
+		slock
+	fi
+}
+
+suspend_system() {
+	command -v mpc >/dev/null 2>&1 && mpc -q pause || true
+	if command -v pulsemixer >/dev/null 2>&1; then
+		pulsemixer --mute
+	elif command -v pactl >/dev/null 2>&1; then
+		pactl set-sink-mute @DEFAULT_SINK@ 1
+	fi
+	if command -v betterlockscreen >/dev/null 2>&1; then
+		betterlockscreen --suspend
+	else
+		systemctl suspend
+	fi
+}
+
+run_cmd() {
+	if [[ "$1" == '--opt1' ]]; then
+		lock_screen
+	elif [[ "$1" == '--opt2' ]]; then
+		confirm_run 'bspc quit'
+	elif [[ "$1" == '--opt3' ]]; then
+		confirm_run 'suspend_system'
+	elif [[ "$1" == '--opt4' ]]; then
+		confirm_run 'systemctl hibernate'
+	elif [[ "$1" == '--opt5' ]]; then
+		confirm_run 'systemctl reboot'
+	elif [[ "$1" == '--opt6' ]]; then
+		confirm_run 'systemctl poweroff'
+	fi
+}
+
+chosen="$(run_rofi)"
+case ${chosen} in
+    $option_1)
+		run_cmd --opt1
+        ;;
+    $option_2)
+		run_cmd --opt2
+        ;;
+    $option_3)
+		run_cmd --opt3
+        ;;
+    $option_4)
+		run_cmd --opt4
+        ;;
+    $option_5)
+		run_cmd --opt5
+        ;;
+    $option_6)
+		run_cmd --opt6
+        ;;
+esac

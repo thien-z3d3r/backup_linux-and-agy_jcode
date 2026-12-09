@@ -1,0 +1,7 @@
+{
+  "access_token": "ya29.EXAMPLE_ACCESS_TOKEN",
+  "refresh_token": "1//0EXAMPLE_REFRESH_TOKEN",
+  "expires_at": 1794907727000,
+  "email": "user@example.com",
+  "project_id": "aicode-consumers"
+}

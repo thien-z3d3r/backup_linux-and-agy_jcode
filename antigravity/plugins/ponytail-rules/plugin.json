@@ -1,0 +1,5 @@
+{
+  "name": "ponytail-rules",
+  "description": "Always-on Ponytail ruleset (lazy senior dev mode) for agy. Rule text copied verbatim from DietrichGebert/ponytail .agents/rules/ponytail.md (MIT).",
+  "author": { "name": "DietrichGebert", "url": "https://github.com/DietrichGebert/ponytail" }
+}

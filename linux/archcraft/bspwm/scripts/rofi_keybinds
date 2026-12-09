@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+
+DIR="$HOME/.config/bspwm"
+STYLE="default"
+[[ -f "$DIR/themes/.current" ]] && STYLE="$(cat "$DIR/themes/.current")"
+RASI="$DIR/themes/$STYLE/rofi/launcher.rasi"
+
+awk '
+/^#/ {
+	desc = substr($0, 2)
+	gsub(/^[ \t]+/, "", desc)
+	next
+}
+/^[^ \t#]/ {
+	key = $0
+	getline cmd
+	gsub(/^[ \t]+/, "", cmd)
+	if (desc != "") {
+		printf "%-28s | %s (%s)\n", key, desc, cmd
+	} else {
+		printf "%-28s | %s\n", key, cmd
+	}
+	desc = ""
+	next
+}
+{ desc = "" }
+' "$DIR/sxhkdrc" | rofi -dmenu -i -p "Keybinds" -theme "$RASI" >/dev/null

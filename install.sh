@@ -7,6 +7,7 @@ BACKUP_ROOT="$HOME/.config-restore-backup-$TS"
 
 DO_ARCHCRAFT=false
 DO_DOTFILES=false
+DO_NVIM=false
 DO_ANTIGRAVITY=false
 DO_JCODE=false
 DO_SKILLS=false
@@ -17,14 +18,15 @@ usage() {
   cat <<'EOF'
 Usage: ./install.sh [OPTIONS]
 
-Restore backed-up Linux (Archcraft bspwm + dotfiles), Antigravity, Jcode,
-and unified skills/plugins/MCP configs.
+Restore backed-up Linux (Archcraft bspwm + dotfiles), Neovim, Antigravity,
+Jcode, and unified skills/plugins/MCP configs.
 
 Options:
-  --all           Restore everything (Linux + shared skills + Antigravity + Jcode)
-  --linux         Restore Archcraft bspwm + dotfiles + extra configs + scripts
+  --all           Restore everything (Linux + Neovim + shared skills + Antigravity + Jcode)
+  --linux         Restore Archcraft bspwm + dotfiles + Neovim + extra configs + scripts
   --archcraft     Restore only Archcraft bspwm, rofi, icons, wallpapers, custom icon fonts
-  --dotfiles      Restore only shell/terminal/nvim/app dotfiles, extra-config, and scripts
+  --dotfiles      Restore only shell/terminal/app dotfiles, extra-config, and scripts
+  --nvim          Restore only Neovim config (~/.config/nvim)
   --skills        Restore shared skill vault (1,180 skills), templates, AGENTS.md, GEMINI.md
   --antigravity   Restore Antigravity config, 50 plugins, and MCP template (implies --skills)
   --jcode         Restore Jcode config, plugins, scripts, active skills, and MCP template (implies --skills)
@@ -44,6 +46,7 @@ while [[ $# -gt 0 ]]; do
     --all)
       DO_ARCHCRAFT=true
       DO_DOTFILES=true
+      DO_NVIM=true
       DO_SKILLS=true
       DO_ANTIGRAVITY=true
       DO_JCODE=true
@@ -52,6 +55,7 @@ while [[ $# -gt 0 ]]; do
     --linux)
       DO_ARCHCRAFT=true
       DO_DOTFILES=true
+      DO_NVIM=true
       shift
       ;;
     --archcraft)
@@ -60,6 +64,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --dotfiles)
       DO_DOTFILES=true
+      shift
+      ;;
+    --nvim)
+      DO_NVIM=true
       shift
       ;;
     --skills)
@@ -342,8 +350,21 @@ install_jcode() {
   done
 }
 
+install_nvim() {
+  echo "==> Restoring Neovim config (~/.config/nvim)..."
+  backup_path "$HOME/.config/nvim"
+  run mkdir -p "$HOME/.config"
+  run rm -rf "$HOME/.config/nvim"
+  run cp -a "$REPO_DIR/nvim" "$HOME/.config/nvim"
+  run rm -f "$HOME/.config/nvim/mason-packages.txt"
+  run mkdir -p "$HOME/.config/nvim/tempdir/undodir"
+  echo "    Plugins auto-bootstrap via lazy.nvim on first launch."
+  echo "    Mason packages list saved at: $REPO_DIR/nvim/mason-packages.txt"
+}
+
 $DO_ARCHCRAFT && install_archcraft
 $DO_DOTFILES && install_dotfiles
+$DO_NVIM && install_nvim
 $DO_SKILLS && install_skills
 $DO_ANTIGRAVITY && install_antigravity
 $DO_JCODE && install_jcode

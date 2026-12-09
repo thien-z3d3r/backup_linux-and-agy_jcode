@@ -16,6 +16,8 @@ Thumbs.db
 *.bak
 *.bak.*
 *.bak-*
+nvim/tempdir/undodir/*
+!nvim/tempdir/undodir/.gitkeep
 
 # Secrets & local credentials (never commit)
 .env

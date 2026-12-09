@@ -6,13 +6,14 @@ Personal configuration backup for Arch Linux (Archcraft BSPWM base + customized 
 
 ```text
 .
-├── install.sh                 # Modular restore script (--all, --linux, --antigravity, --jcode, --dry-run)
+├── install.sh                 # Modular restore script (--all, --linux, --nvim, --antigravity, --jcode, --dry-run)
 ├── linux/
 │   ├── archcraft/             # Archcraft BSPWM base (~/.config/bspwm, rofi, icons, 10 theme wallpapers, custom icon fonts)
-│   ├── dotfiles/              # Customized dotfiles (home/, config/, bash_scripts/) including Neovim lua/ai/, zsh, kitty, alacritty, sxhkd, polybar
+│   ├── dotfiles/              # Customized dotfiles (home/, config/, bash_scripts/) including zsh, kitty, alacritty, sxhkd, polybar
 │   ├── extra-config/          # Additional ~/.config setups (btop, cava, cmus, fcitx5, gtk-3.0, pipewire, systemd-user, zed, antislop)
 │   ├── scripts/               # ~/scripts and custom helper scripts from ~/.local/bin (cwr-autorun-hook, steam-dpi-proxy, etc.)
 │   └── packages/              # Arch Linux package snapshots (pkglist-native.txt, pkglist-aur.txt)
+├── nvim/                      # Standalone Neovim config (~/.config/nvim): init.lua, lazy-lock.json, lsp/, lua/ (incl. lua/ai/), ftplugin/, mason-packages.txt
 ├── shared/
 │   ├── AGENTS.md              # Global agent guidelines
 │   ├── GEMINI.md              # Global Gemini instructions
@@ -44,8 +45,17 @@ chmod +x install.sh
 
 # Or restore components individually
 ./install.sh --linux
+./install.sh --nvim
 ./install.sh --antigravity
 ./install.sh --jcode
+```
+
+### Restore Neovim Plugins & Mason Tools (Optional)
+
+`lazy.nvim` bootstraps plugins from `nvim/lazy-lock.json` on first launch. To reinstall Mason LSPs/linters/formatters:
+
+```bash
+nvim --headless "+MasonInstall $(tr '\n' ' ' < nvim/mason-packages.txt)" +qa
 ```
 
 ### Restore Arch Packages (Optional)
